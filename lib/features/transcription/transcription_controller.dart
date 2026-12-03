@@ -2,12 +2,28 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:whisper_ggml/whisper_ggml.dart';
+
 import '../notes/notes_providers.dart';
 import 'transcriber.dart';
 import 'wav_info.dart';
 
+/// Models offered in the spike. `base` is more accurate but slower and larger.
+const spikeModels = [WhisperModel.tiny, WhisperModel.base];
+
+class SelectedModel extends Notifier<WhisperModel> {
+  @override
+  WhisperModel build() => WhisperModel.tiny;
+
+  void select(WhisperModel model) => state = model;
+}
+
+final selectedModelProvider = NotifierProvider<SelectedModel, WhisperModel>(
+  SelectedModel.new,
+);
+
 final transcriberProvider = Provider<Transcriber>(
-  (ref) => WhisperTranscriber(),
+  (ref) => WhisperTranscriber(model: ref.watch(selectedModelProvider)),
 );
 
 enum TranscriptionStatus { running, failed }

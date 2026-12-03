@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:whisper_ggml/whisper_ggml.dart';
 
 import '../../recording/playback_controller.dart';
 import '../../transcription/benchmarks_page.dart';
@@ -35,6 +36,16 @@ class NotesPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Voice Notes'),
         actions: [
+          PopupMenuButton<WhisperModel>(
+            tooltip: 'Whisper model',
+            icon: const Icon(Icons.memory),
+            initialValue: ref.watch(selectedModelProvider),
+            onSelected: ref.read(selectedModelProvider.notifier).select,
+            itemBuilder: (_) => [
+              for (final m in spikeModels)
+                PopupMenuItem(value: m, child: Text(m.modelName)),
+            ],
+          ),
           IconButton(
             tooltip: 'Benchmarks',
             icon: const Icon(Icons.speed),

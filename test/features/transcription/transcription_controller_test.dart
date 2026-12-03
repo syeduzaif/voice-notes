@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:whisper_ggml/whisper_ggml.dart';
 import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/features/notes/notes_providers.dart';
 import 'package:voice_notes_local/features/transcription/transcriber.dart';
@@ -24,6 +25,8 @@ class FakeTranscriber implements Transcriber {
 }
 
 void main() {
+  modelSelectionTests();
+
   late AppDatabase db;
   late Directory tmp;
   late String wavPath;
@@ -83,5 +86,15 @@ void main() {
     );
     expect(await db.select(db.transcriptionRuns).get(), isEmpty);
     expect((await db.select(db.notes).get()).single.transcript, isEmpty);
+  });
+}
+
+void modelSelectionTests() {
+  test('selected model defaults to tiny and can switch to base', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    expect(c.read(selectedModelProvider), WhisperModel.tiny);
+    c.read(selectedModelProvider.notifier).select(WhisperModel.base);
+    expect(c.read(selectedModelProvider), WhisperModel.base);
   });
 }

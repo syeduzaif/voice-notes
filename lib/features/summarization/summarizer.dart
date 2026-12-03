@@ -122,11 +122,27 @@ class LlamaSummarizer implements Summarizer {
   static const _system =
       'You turn a voice-note transcript into a short summary and a task list. '
       'Write in the same language and script as the transcript. '
-      'Do not invent facts. Reply in exactly this format:\n'
+      'Use only what the speaker said: never add names, times or tasks that are '
+      'not in the transcript. Always reply in exactly this format, and always '
+      'include the TASKS section with one "- " line per thing the speaker '
+      'needs to do:\n'
       'SUMMARY: <one or two sentences>\n'
       'TASKS:\n'
       '- <task>\n'
-      'Write "- none" if the note contains no tasks.';
+      'Write "- none" only if the note contains no things to do.';
+
+  // One worked example: a 0.5B model follows a demonstration far more reliably
+  // than a description of the format (the first on-device run ignored TASKS).
+  static const _exampleIn =
+      'So on Friday I have to water the plants at the office, print the '
+      'tickets for the trip, and message Lena about the birthday cake.';
+  static const _exampleOut =
+      'SUMMARY: On Friday: water the office plants, print the trip tickets '
+      'and message Lena about the birthday cake.\n'
+      'TASKS:\n'
+      '- Water the office plants\n'
+      '- Print the trip tickets\n'
+      '- Message Lena about the birthday cake';
 
   @override
   Future<SummaryResult> summarize(String transcript) async {
@@ -140,6 +156,14 @@ class LlamaSummarizer implements Summarizer {
       const LlamaChatMessage.fromText(
         role: LlamaChatRole.system,
         text: _system,
+      ),
+      const LlamaChatMessage.fromText(
+        role: LlamaChatRole.user,
+        text: _exampleIn,
+      ),
+      const LlamaChatMessage.fromText(
+        role: LlamaChatRole.assistant,
+        text: _exampleOut,
       ),
       LlamaChatMessage.fromText(role: LlamaChatRole.user, text: text),
     ], params: const GenerationParams(maxTokens: 200, temp: 0.2)).text();

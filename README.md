@@ -29,17 +29,47 @@ model size, latency per minute of audio, RAM and battery in the case study.
 
 ## Transcription spike (week 1)
 
-Engine under test: `whisper_ggml` (whisper.cpp), model `tiny`, English.
+Engine under test: `whisper_ggml` (whisper.cpp). Device: motorola edge 2024,
+Android 14, arm64. All timings below are from a **debug** build, one run each,
+so treat them as rough; re-measure on a release build before quoting.
 
 - Every transcription is stored in `TranscriptionRuns` and shown on the
   speedometer screen as a real-time factor (RTF = engine time / audio time;
-  below 1.0 is faster than real time).
-- The plugin downloads the model on first use, so ignore the first run.
-- Findings so far (no physical Android device attached yet, so no RTF numbers):
-  - Compiles for Android; needs NDK 29 (pinned in `android/app/build.gradle.kts`).
-  - Debug APK is ~275 MB (bundled FFmpeg + native libs, all ABIs). Measure the
-    release, per-ABI size before deciding.
-  - Pulls in `ffmpeg_kit_flutter_new_min`, which applies the Kotlin Gradle
-    plugin and emits a Flutter deprecation warning.
-- Decision gate: if RTF on a mid-range phone is not clearly below 1.0 with
-  `tiny`/`base`, fall back to the platform speech recognizer.
+  below 1.0 is faster than real time). Download time is excluded.
+- Models and language are switchable in the app bar (tiny / base / small;
+  Auto / English / Urdu) so combinations can be compared on a real phone.
+
+### Results so far
+
+| Model | Language | Audio | Engine time | RTF | Output |
+|---|---|---|---|---|---|
+| tiny | English | 8.8 s | 2.2 s | 0.25 | 57 chars (accuracy not judged) |
+| tiny | Auto | 11.6 s | 4.3 s | 0.37 | 114 chars, mostly correct, all in Latin letters |
+| base | Urdu | 12.0 s | 13.4 s | 1.12 | 15 chars (unusable) |
+
+Mixed Urdu + English speech was used for the Auto and Urdu runs.
+
+### Findings
+
+- `whisper_ggml.transcribe()` does **not** download the model (`initModel` only
+  builds the path) and swallows native errors, returning null. We download
+  explicitly with `ModelDownloader` (stream to `.part`, verify Content-Length,
+  rename) so a truncated file can never be loaded.
+- Forcing English on mixed Urdu/English speech is wrong. Auto-detect with
+  `tiny` gave mostly correct text, written in Latin letters, not Urdu script.
+  Spelling of Urdu words is not guaranteed to be consistent.
+- `base` + Urdu was slower than real time and produced almost no text. Two
+  variables changed at once, so the cause is not isolated.
+- Model sizes on disk: tiny 77,691,713 B, base 147,951,465 B. `small` (~470 MB)
+  not yet tested.
+- Android: needs NDK 29 (pinned), release also needs the INTERNET permission
+  (model download only). Debug APK ~275 MB; release arm64 APK ~87 MB.
+- `ffmpeg_kit_flutter_new_min` (pulled in by the plugin) applies the Kotlin
+  Gradle plugin and triggers a Flutter deprecation warning.
+
+### Decision gate
+
+`tiny` + Auto passes: RTF well below 0.7 with mostly correct text. Keep `tiny`
++ Auto as the default; English is the primary supported language, Urdu/mixed is
+best effort. Still to do: release-build timings, warm runs, `base` + Auto,
+`small` memory check.

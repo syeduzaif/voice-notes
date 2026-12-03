@@ -11,7 +11,32 @@ import 'transcriber.dart';
 import 'wav_info.dart';
 
 /// Models offered in the spike. `base` is more accurate but slower and larger.
-const spikeModels = [WhisperModel.tiny, WhisperModel.base];
+///
+/// `small` is multilingual and noticeably better at Urdu, but ~470 MB to
+/// download and slower, so check RAM and RTF on the phone before keeping it.
+const spikeModels = [WhisperModel.tiny, WhisperModel.base, WhisperModel.small];
+
+/// Whisper language codes offered in the spike. Whisper picks ONE language per
+/// 30 s window with `auto`, so mixed Urdu/English can still come out wrong.
+enum SpikeLanguage {
+  auto('auto', 'Auto-detect'),
+  english('en', 'English'),
+  urdu('ur', 'Urdu');
+
+  const SpikeLanguage(this.code, this.label);
+  final String code;
+  final String label;
+}
+
+class SelectedLanguage extends Notifier<SpikeLanguage> {
+  @override
+  SpikeLanguage build() => SpikeLanguage.auto;
+
+  void select(SpikeLanguage language) => state = language;
+}
+
+final selectedLanguageProvider =
+    NotifierProvider<SelectedLanguage, SpikeLanguage>(SelectedLanguage.new);
 
 class SelectedModel extends Notifier<WhisperModel> {
   @override
@@ -25,7 +50,10 @@ final selectedModelProvider = NotifierProvider<SelectedModel, WhisperModel>(
 );
 
 final transcriberProvider = Provider<Transcriber>(
-  (ref) => WhisperTranscriber(model: ref.watch(selectedModelProvider)),
+  (ref) => WhisperTranscriber(
+    model: ref.watch(selectedModelProvider),
+    language: ref.watch(selectedLanguageProvider).code,
+  ),
 );
 
 enum TranscriptionStatus { running, failed }

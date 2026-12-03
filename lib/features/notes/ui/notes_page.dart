@@ -46,6 +46,16 @@ class NotesPage extends ConsumerWidget {
                 PopupMenuItem(value: m, child: Text(m.modelName)),
             ],
           ),
+          PopupMenuButton<SpikeLanguage>(
+            tooltip: 'Language',
+            icon: const Icon(Icons.translate),
+            initialValue: ref.watch(selectedLanguageProvider),
+            onSelected: ref.read(selectedLanguageProvider.notifier).select,
+            itemBuilder: (_) => [
+              for (final l in SpikeLanguage.values)
+                PopupMenuItem(value: l, child: Text(l.label)),
+            ],
+          ),
           IconButton(
             tooltip: 'Benchmarks',
             icon: const Icon(Icons.speed),

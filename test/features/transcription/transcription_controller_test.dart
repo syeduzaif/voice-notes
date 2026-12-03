@@ -26,6 +26,7 @@ class FakeTranscriber implements Transcriber {
 
 void main() {
   modelSelectionTests();
+  languageSelectionTests();
 
   late AppDatabase db;
   late Directory tmp;
@@ -96,5 +97,16 @@ void modelSelectionTests() {
     expect(c.read(selectedModelProvider), WhisperModel.tiny);
     c.read(selectedModelProvider.notifier).select(WhisperModel.base);
     expect(c.read(selectedModelProvider), WhisperModel.base);
+  });
+}
+
+void languageSelectionTests() {
+  test('language defaults to auto-detect and can be set to Urdu', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    expect(c.read(selectedLanguageProvider), SpikeLanguage.auto);
+    expect(c.read(selectedLanguageProvider).code, 'auto');
+    c.read(selectedLanguageProvider.notifier).select(SpikeLanguage.urdu);
+    expect(c.read(selectedLanguageProvider).code, 'ur');
   });
 }

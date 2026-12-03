@@ -8,6 +8,7 @@ import '../../transcription/transcription_controller.dart';
 import '../../recording/recording_controller.dart';
 import '../../../core/db/app_database.dart';
 import '../notes_providers.dart';
+import 'note_detail_page.dart';
 
 class NotesPage extends ConsumerWidget {
   const NotesPage({super.key});
@@ -78,13 +79,11 @@ class NotesPage extends ConsumerWidget {
                       note.title.isEmpty ? 'Untitled note' : note.title,
                     ),
                     subtitle: Text(_subtitle(note, jobs[note.id])),
-                    onTap:
-                        path != null &&
-                            jobs[note.id] == TranscriptionStatus.failed
-                        ? () => ref
-                              .read(transcriptionControllerProvider.notifier)
-                              .transcribe(note.id, path)
-                        : null,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NoteDetailPage(noteId: note.id),
+                      ),
+                    ),
                     trailing: path == null
                         ? null
                         : IconButton(
@@ -119,6 +118,7 @@ String _subtitle(Note note, TranscriptionStatus? job) {
   if (job == TranscriptionStatus.failed) {
     return 'Transcription failed. Tap to retry.';
   }
+  if (note.summary.isNotEmpty) return note.summary;
   if (note.transcript.isNotEmpty) return note.transcript;
   return note.createdAt.toIso8601String();
 }

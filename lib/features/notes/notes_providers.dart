@@ -20,3 +20,11 @@ final notesProvider = StreamProvider<List<Note>>(
 final runsProvider = StreamProvider<List<TranscriptionRun>>(
   (ref) => ref.watch(notesRepositoryProvider).watchRuns(),
 );
+
+final noteProvider = StreamProvider.family<Note?, int>(
+  (ref, id) => ref.watch(notesRepositoryProvider).watchOne(id),
+);
+
+final summaryRunsProvider = StreamProvider<List<SummaryRun>>(
+  (ref) => ref.watch(notesRepositoryProvider).watchSummaryRuns(),
+);

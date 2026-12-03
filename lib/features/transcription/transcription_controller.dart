@@ -7,6 +7,7 @@ import 'package:whisper_ggml/whisper_ggml.dart';
 
 import '../../core/log.dart';
 import '../notes/notes_providers.dart';
+import '../summarization/summarization_controller.dart';
 import 'transcriber.dart';
 import 'wav_info.dart';
 
@@ -96,6 +97,11 @@ class TranscriptionController extends Notifier<Map<int, TranscriptionStatus>> {
       );
       if (!ref.mounted) return;
       state = {...state}..remove(noteId);
+      unawaited(
+        ref
+            .read(summarizationControllerProvider.notifier)
+            .autoSummarize(noteId, result.text),
+      );
     } catch (e, st) {
       loge('stt', 'note $noteId failed', e, st);
       if (!ref.mounted) return;

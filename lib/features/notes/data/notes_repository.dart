@@ -68,4 +68,46 @@ class NotesRepository {
       ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
     return q.watch();
   }
+
+  Stream<Note?> watchOne(int id) {
+    final q = _db.select(_db.notes)..where((t) => t.id.equals(id));
+    return q.watchSingleOrNull();
+  }
+
+  Future<void> saveSummary(int id, String summary, List<String> tasks) {
+    return (_db.update(_db.notes)..where((t) => t.id.equals(id))).write(
+      NotesCompanion(
+        summary: Value(summary),
+        tasks: Value(tasks.join('\n')),
+        updatedAt: Value(_now()),
+      ),
+    );
+  }
+
+  Future<void> addSummaryRun({
+    required int noteId,
+    required String model,
+    required int inputChars,
+    required int outputChars,
+    required Duration elapsed,
+  }) {
+    return _db
+        .into(_db.summaryRuns)
+        .insert(
+          SummaryRunsCompanion.insert(
+            noteId: noteId,
+            model: model,
+            inputChars: inputChars,
+            outputChars: outputChars,
+            elapsedMs: elapsed.inMilliseconds,
+            createdAt: _now(),
+          ),
+        );
+  }
+
+  Stream<List<SummaryRun>> watchSummaryRuns() {
+    final q = _db.select(_db.summaryRuns)
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    return q.watch();
+  }
 }

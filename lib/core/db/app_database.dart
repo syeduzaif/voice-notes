@@ -14,6 +14,8 @@ class Notes extends Table {
   TextColumn get audioPath => text().nullable()();
   TextColumn get transcript => text().withDefault(const Constant(''))();
   TextColumn get summary => text().withDefault(const Constant(''))();
+  // One task per line.
+  TextColumn get tasks => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -30,7 +32,18 @@ class TranscriptionRuns extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
-@DriftDatabase(tables: [Notes, TranscriptionRuns])
+/// One summarization attempt, for on-device speed and size measurements.
+class SummaryRuns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get noteId => integer().references(Notes, #id)();
+  TextColumn get model => text()();
+  IntColumn get inputChars => integer()();
+  IntColumn get outputChars => integer()();
+  IntColumn get elapsedMs => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+@DriftDatabase(tables: [Notes, TranscriptionRuns, SummaryRuns])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -38,7 +51,20 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  // v2 adds Notes.tasks and the SummaryRuns table. Installed phones already
+  // hold a v1 database, so upgrade in place instead of dropping data.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(notes, notes.tasks);
+        await m.createTable(summaryRuns);
+      }
+    },
+  );
 }
 
 LazyDatabase openAppDatabase() {

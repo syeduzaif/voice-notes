@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:whisper_ggml/whisper_ggml.dart';
 
+import '../../core/log.dart';
 import '../notes/notes_providers.dart';
 import 'transcriber.dart';
 import 'wav_info.dart';
@@ -39,8 +41,22 @@ class TranscriptionController extends Notifier<Map<int, TranscriptionStatus>> {
     state = {...state, noteId: TranscriptionStatus.running};
     try {
       final audio = await wavDuration(audioPath);
+      final file = File(audioPath);
+      final exists = await file.exists();
+      logd(
+        'stt',
+        'note $noteId start: exists=$exists '
+            'bytes=${exists ? await file.length() : 0} '
+            'audio=${audio.inMilliseconds}ms',
+      );
       if (!ref.mounted) return;
       final result = await ref.read(transcriberProvider).transcribe(audioPath);
+      logd(
+        'stt',
+        'note $noteId engine done: model=${result.model} '
+            'elapsed=${result.elapsed.inMilliseconds}ms '
+            'textChars=${result.text.length}',
+      );
       if (!ref.mounted) return;
       final repo = ref.read(notesRepositoryProvider);
       await repo.updateTranscript(noteId, result.text);
@@ -52,7 +68,8 @@ class TranscriptionController extends Notifier<Map<int, TranscriptionStatus>> {
       );
       if (!ref.mounted) return;
       state = {...state}..remove(noteId);
-    } catch (_) {
+    } catch (e, st) {
+      loge('stt', 'note $noteId failed', e, st);
       if (!ref.mounted) return;
       state = {...state, noteId: TranscriptionStatus.failed};
     }

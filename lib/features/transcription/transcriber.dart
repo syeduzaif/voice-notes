@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:whisper_ggml/whisper_ggml.dart';
+
+import '../../core/log.dart';
+import 'model_downloader.dart';
 
 class TranscriptionResult {
   const TranscriptionResult({
@@ -21,28 +26,40 @@ abstract class Transcriber {
 
 /// whisper.cpp through the `whisper_ggml` plugin.
 ///
-/// Note: the plugin downloads the ggml model file on first use, so the very
-/// first run needs a network connection and its time includes the download.
-/// Audio is never sent anywhere. Explicit model download management comes
-/// later; ignore the first run when benchmarking.
+/// The ggml model is downloaded once (see [ModelDownloader]) and cached, so
+/// the first run needs a network connection. Audio is never sent anywhere.
 class WhisperTranscriber implements Transcriber {
   WhisperTranscriber({
     this.model = WhisperModel.tiny,
     this.language = 'en',
     WhisperController? controller,
-  }) : _controller = controller ?? WhisperController();
+    ModelDownloader? downloader,
+  }) : _controller = controller ?? WhisperController(),
+       _downloader = downloader ?? ModelDownloader();
 
   final WhisperModel model;
   final String language;
   final WhisperController _controller;
+  final ModelDownloader _downloader;
 
   @override
   Future<TranscriptionResult> transcribe(String audioPath) async {
+    // whisper_ggml's transcribe() does NOT download the model (initModel only
+    // computes the path), so fetch it ourselves. This also keeps the download
+    // out of `result.time`, which the plugin starts after this point.
+    final modelPath = await _controller.getPath(model);
+    logd(
+      'whisper',
+      'transcribe model=${model.modelName} lang=$language '
+          'modelFileExists=${File(modelPath).existsSync()}',
+    );
+    await _downloader.ensure(model.modelUri, modelPath);
     final result = await _controller.transcribe(
       model: model,
       audioPath: audioPath,
       lang: language,
     );
+    logd('whisper', 'engine returned null=${result == null}');
     if (result == null) {
       throw StateError('Transcription returned no result');
     }

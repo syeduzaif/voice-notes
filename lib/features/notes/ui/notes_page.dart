@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../recording/playback_controller.dart';
+import '../../transcription/benchmarks_page.dart';
+import '../../transcription/transcription_controller.dart';
 import '../../recording/recording_controller.dart';
+import '../../../core/db/app_database.dart';
 import '../notes_providers.dart';
 
 class NotesPage extends ConsumerWidget {
@@ -13,6 +16,7 @@ class NotesPage extends ConsumerWidget {
     final notes = ref.watch(notesProvider);
     final status = ref.watch(recordingControllerProvider);
     final playing = ref.watch(playbackControllerProvider);
+    final jobs = ref.watch(transcriptionControllerProvider);
 
     ref.listen(recordingControllerProvider, (_, next) {
       final message = switch (next) {
@@ -28,7 +32,18 @@ class NotesPage extends ConsumerWidget {
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Voice Notes')),
+      appBar: AppBar(
+        title: const Text('Voice Notes'),
+        actions: [
+          IconButton(
+            tooltip: 'Benchmarks',
+            icon: const Icon(Icons.speed),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BenchmarksPage()),
+            ),
+          ),
+        ],
+      ),
       body: notes.when(
         data: (items) => items.isEmpty
             ? const Center(child: Text('Tap the mic to record your first note'))
@@ -41,7 +56,14 @@ class NotesPage extends ConsumerWidget {
                     title: Text(
                       note.title.isEmpty ? 'Untitled note' : note.title,
                     ),
-                    subtitle: Text(note.createdAt.toIso8601String()),
+                    subtitle: Text(_subtitle(note, jobs[note.id])),
+                    onTap:
+                        path != null &&
+                            jobs[note.id] == TranscriptionStatus.failed
+                        ? () => ref
+                              .read(transcriptionControllerProvider.notifier)
+                              .transcribe(note.id, path)
+                        : null,
                     trailing: path == null
                         ? null
                         : IconButton(
@@ -69,4 +91,13 @@ class NotesPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+String _subtitle(Note note, TranscriptionStatus? job) {
+  if (job == TranscriptionStatus.running) return 'Transcribing...';
+  if (job == TranscriptionStatus.failed) {
+    return 'Transcription failed. Tap to retry.';
+  }
+  if (note.transcript.isNotEmpty) return note.transcript;
+  return note.createdAt.toIso8601String();
 }

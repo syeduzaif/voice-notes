@@ -19,7 +19,18 @@ class Notes extends Table {
   DateTimeColumn get deletedAt => dateTime().nullable()();
 }
 
-@DriftDatabase(tables: [Notes])
+/// One transcription attempt, kept so on-device speed can be measured on real
+/// phones (real-time factor = elapsed / audio duration).
+class TranscriptionRuns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get noteId => integer().references(Notes, #id)();
+  TextColumn get model => text()();
+  IntColumn get audioMs => integer()();
+  IntColumn get elapsedMs => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+@DriftDatabase(tables: [Notes, TranscriptionRuns])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 

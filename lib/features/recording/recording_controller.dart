@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../notes/notes_providers.dart';
+import '../transcription/transcription_controller.dart';
 import 'audio_services.dart';
 
 final recorderServiceProvider = Provider<RecorderService>((ref) {
@@ -44,7 +45,14 @@ class RecordingController extends Notifier<RecordingStatus> {
     try {
       final path = await recorder.stop();
       if (path != null) {
-        await ref.read(notesRepositoryProvider).create(audioPath: path);
+        final id = await ref
+            .read(notesRepositoryProvider)
+            .create(audioPath: path);
+        unawaited(
+          ref
+              .read(transcriptionControllerProvider.notifier)
+              .transcribe(id, path),
+        );
       }
       state = RecordingStatus.idle;
     } catch (_) {

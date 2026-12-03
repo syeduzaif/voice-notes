@@ -43,4 +43,29 @@ class NotesRepository {
       NotesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
   }
+
+  Future<void> addRun({
+    required int noteId,
+    required String model,
+    required Duration audio,
+    required Duration elapsed,
+  }) {
+    return _db
+        .into(_db.transcriptionRuns)
+        .insert(
+          TranscriptionRunsCompanion.insert(
+            noteId: noteId,
+            model: model,
+            audioMs: audio.inMilliseconds,
+            elapsedMs: elapsed.inMilliseconds,
+            createdAt: _now(),
+          ),
+        );
+  }
+
+  Stream<List<TranscriptionRun>> watchRuns() {
+    final q = _db.select(_db.transcriptionRuns)
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    return q.watch();
+  }
 }

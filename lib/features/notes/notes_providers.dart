@@ -16,3 +16,7 @@ final notesRepositoryProvider = Provider<NotesRepository>(
 final notesProvider = StreamProvider<List<Note>>(
   (ref) => ref.watch(notesRepositoryProvider).watchAll(),
 );
+
+final runsProvider = StreamProvider<List<TranscriptionRun>>(
+  (ref) => ref.watch(notesRepositoryProvider).watchRuns(),
+);

@@ -4,6 +4,18 @@ import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/features/notes/notes_providers.dart';
 import 'package:voice_notes_local/features/recording/audio_services.dart';
 import 'package:voice_notes_local/features/recording/recording_controller.dart';
+import 'package:voice_notes_local/features/transcription/transcriber.dart';
+import 'package:voice_notes_local/features/transcription/transcription_controller.dart';
+
+class NoopTranscriber implements Transcriber {
+  @override
+  Future<TranscriptionResult> transcribe(String audioPath) async =>
+      const TranscriptionResult(
+        text: 'hi',
+        elapsed: Duration(milliseconds: 10),
+        model: 'fake',
+      );
+}
 
 class FakeRecorder implements RecorderService {
   FakeRecorder({this.permitted = true, this.stopResult = '/tmp/a.wav'});
@@ -39,6 +51,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         recorderServiceProvider.overrideWithValue(recorder),
+        transcriberProvider.overrideWithValue(NoopTranscriber()),
       ],
     );
     addTearDown(container.dispose);

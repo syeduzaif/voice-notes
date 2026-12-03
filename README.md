@@ -26,3 +26,20 @@ flutter run
 
 On-device models can't run on simulators; test on a physical device and record
 model size, latency per minute of audio, RAM and battery in the case study.
+
+## Transcription spike (week 1)
+
+Engine under test: `whisper_ggml` (whisper.cpp), model `tiny`, English.
+
+- Every transcription is stored in `TranscriptionRuns` and shown on the
+  speedometer screen as a real-time factor (RTF = engine time / audio time;
+  below 1.0 is faster than real time).
+- The plugin downloads the model on first use, so ignore the first run.
+- Findings so far (no physical Android device attached yet, so no RTF numbers):
+  - Compiles for Android; needs NDK 29 (pinned in `android/app/build.gradle.kts`).
+  - Debug APK is ~275 MB (bundled FFmpeg + native libs, all ABIs). Measure the
+    release, per-ABI size before deciding.
+  - Pulls in `ffmpeg_kit_flutter_new_min`, which applies the Kotlin Gradle
+    plugin and emits a Flutter deprecation warning.
+- Decision gate: if RTF on a mid-range phone is not clearly below 1.0 with
+  `tiny`/`base`, fall back to the platform speech recognizer.

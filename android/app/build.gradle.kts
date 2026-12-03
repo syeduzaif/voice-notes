@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.syeduzaif.voice_notes_local"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "29.0.13113456" // required by whisper_ggml
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

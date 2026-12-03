@@ -73,3 +73,35 @@ Mixed Urdu + English speech was used for the Auto and Urdu runs.
 + Auto as the default; English is the primary supported language, Urdu/mixed is
 best effort. Still to do: release-build timings, warm runs, `base` + Auto,
 `small` memory check.
+
+## Summarization spike (week 2)
+
+Engine: `llamadart` (llama.cpp, GGUF) on-device, Qwen2.5 Instruct 4-bit. Same
+device and 235-character test transcript; debug build, one run per model, so
+treat timings as rough. The transcript itself came from `tiny` and contained
+Whisper errors ("be next in a voice" for "send the invoice").
+
+| Model | File size | Load | Generate | Tasks | Quality on the test note |
+|---|---|---|---|---|---|
+| qwen2.5-0.5b | 469 MB | 2.0-2.5 s | 3.2-4.7 s | 6 | 3 correct, 1 loose guess, 2 junk ("Buy lunch plan", "Next week") |
+| qwen2.5-1.5b | 1.04 GB | 5.8 s | 9.2 s | 4 | 4 correct, matched the 4 things in the note; repaired "mind me" to "book dentist" |
+
+### Findings
+
+- The 0.5B model ignored a described `SUMMARY:`/`TASKS:` format (0 tasks). A
+  worked example fixed the format but leaked its content ("call plumber at
+  noon") until the example was replaced with an unrelated one plus a
+  use-only-what-was-said rule.
+- 1.5B is about 2x slower and 2.2x larger but far more faithful. Both fit in
+  memory on the test phone (motorola edge 2024).
+- Model files are downloaded once with a size check, behind a confirm dialog;
+  summaries run automatically only if the model is already on the phone.
+- DB upgraded v1 -> v2 in place on a real phone with existing notes (verified).
+- First native build downloads a ~38 MB llamadart native bundle from GitHub;
+  slow connections stall the first build for minutes, later builds are cached.
+
+### Open items
+
+- One note, one run each: build a small fixed set of test transcripts with
+  expected tasks to measure accuracy instead of judging by eye.
+- Release-build timings, memory use and battery cost are not measured yet.

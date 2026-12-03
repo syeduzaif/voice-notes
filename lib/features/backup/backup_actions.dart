@@ -1,0 +1,230 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../core/log.dart';
+import 'backup_crypto.dart';
+import 'backup_service.dart';
+import 'merge.dart';
+
+const int kMinPassphraseLength = 8;
+
+/// Asks for a passphrase. With [confirm] it asks twice and enforces a minimum
+/// length, since a weak passphrase is the weakest part of the encryption.
+Future<String?> askPassphrase(
+  BuildContext context, {
+  required String title,
+  required String message,
+  bool confirm = false,
+}) {
+  final first = TextEditingController();
+  final second = TextEditingController();
+  String? error;
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message),
+            const SizedBox(height: 12),
+            TextField(
+              controller: first,
+              obscureText: true,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Passphrase'),
+            ),
+            if (confirm)
+              TextField(
+                controller: second,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Repeat passphrase',
+                ),
+              ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final v = first.text;
+              if (confirm && v.length < kMinPassphraseLength) {
+                setState(
+                  () =>
+                      error = 'Use at least $kMinPassphraseLength characters.',
+                );
+                return;
+              }
+              if (confirm && v != second.text) {
+                setState(() => error = 'The passphrases do not match.');
+                return;
+              }
+              if (v.isEmpty) {
+                setState(() => error = 'Enter the passphrase.');
+                return;
+              }
+              Navigator.pop(ctx, v);
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<T> _withProgress<T>(
+  BuildContext context,
+  String label,
+  Future<T> Function() work,
+) async {
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: 20),
+              Expanded(child: Text(label)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  try {
+    return await work();
+  } finally {
+    if (context.mounted) Navigator.of(context).pop();
+  }
+}
+
+Future<void> _message(BuildContext context, String title, String body) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Encrypts every note and opens the share sheet so the file can be saved to
+/// Files, Drive, or sent to another phone.
+Future<void> exportBackup(BuildContext context, WidgetRef ref) async {
+  final passphrase = await askPassphrase(
+    context,
+    title: 'Encrypt backup',
+    message:
+        'Choose a passphrase. Without it the backup cannot be opened, '
+        'and it cannot be recovered if you forget it.',
+    confirm: true,
+  );
+  if (passphrase == null || !context.mounted) return;
+  try {
+    final sw = Stopwatch()..start();
+    final path = await _withProgress(context, 'Encrypting backup...', () async {
+      final bytes = await ref.read(backupServiceProvider).export(passphrase);
+      final dir = await getTemporaryDirectory();
+      final day = DateTime.now().toIso8601String().substring(0, 10);
+      final file = File(p.join(dir.path, 'voice-notes-$day.vnbackup'));
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    });
+    logd('backup', 'exported in ${sw.elapsedMilliseconds}ms');
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(path)], text: 'Voice Notes backup'),
+    );
+  } catch (e, st) {
+    loge('backup', 'export failed', e, st);
+    if (context.mounted) {
+      await _message(context, 'Export failed', 'Could not create the backup.');
+    }
+  }
+}
+
+/// Picks a backup file, decrypts it and merges it into this phone's notes.
+Future<void> importBackup(BuildContext context, WidgetRef ref) async {
+  final picked = await FilePicker.pickFile();
+  if (picked == null || !context.mounted) return;
+  final passphrase = await askPassphrase(
+    context,
+    title: 'Open backup',
+    message: 'Enter the passphrase this backup was encrypted with.',
+  );
+  if (passphrase == null || !context.mounted) return;
+  try {
+    final bytes = await picked.readAsBytes();
+    if (!context.mounted) return;
+    final sw = Stopwatch()..start();
+    final MergeSummary summary = await _withProgress(
+      context,
+      'Decrypting backup...',
+      () {
+        return ref.read(backupServiceProvider).import(bytes, passphrase);
+      },
+    );
+    logd(
+      'backup',
+      'imported in ${sw.elapsedMilliseconds}ms '
+          'added=${summary.added} updated=${summary.updated} '
+          'unchanged=${summary.unchanged} keptLocal=${summary.keptLocal}',
+    );
+    if (!context.mounted) return;
+    await _message(
+      context,
+      'Backup restored',
+      'Added: ${summary.added}\n'
+          'Updated from backup (backup was newer): ${summary.updated}\n'
+          'Kept this phone\'s version (it was newer): ${summary.keptLocal}\n'
+          'Already identical: ${summary.unchanged}\n\n'
+          'Audio recordings are not included in backups.',
+    );
+  } on BackupCryptoException catch (e) {
+    if (context.mounted) await _message(context, 'Could not open backup', '$e');
+  } on FormatException catch (e, st) {
+    loge('backup', 'bad backup contents', e, st);
+    if (context.mounted) {
+      await _message(
+        context,
+        'Could not open backup',
+        'This backup was made by a newer or different version of the app.',
+      );
+    }
+  } catch (e, st) {
+    loge('backup', 'import failed', e, st);
+    if (context.mounted) {
+      await _message(context, 'Import failed', 'Could not restore the backup.');
+    }
+  }
+}

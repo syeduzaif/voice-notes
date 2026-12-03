@@ -106,3 +106,47 @@ Whisper errors ("be next in a voice" for "send the invoice").
 - One note, one run each: build a small fixed set of test transcripts with
   expected tasks to measure accuracy instead of judging by eye.
 - Release-build timings, memory use and battery cost are not measured yet.
+
+## Search and backup (week 3)
+
+### Full-text search
+
+- SQLite FTS5 index (`notes_fts`, `unicode61` tokenizer, external content kept
+  in sync by triggers) over title, transcript, summary and tasks. Results are
+  ranked best-match first; every word must match and words match as prefixes.
+- Query words are quoted before they reach FTS5, so punctuation, quotes and
+  operators like `AND` or `NEAR(` cannot break the query (tested).
+- Urdu script is searchable (tested).
+
+### Stable note identity and database v3
+
+- Notes get a `syncId` (random UUIDv4) so the same note is recognised across
+  phones and backups; the local autoincrement id is not stable.
+- Schema v3 upgrades in place: existing rows are backfilled with sync ids and
+  the search index is built. Verified on a real phone with existing notes.
+
+### Encrypted backup (export / import)
+
+- Backup = text only (title, transcript, summary, tasks, timestamps, deletion
+  tombstones). Audio recordings and benchmark runs are not included.
+- Encryption: AES-256-GCM, key from the passphrase with Argon2id (19 MiB, 2
+  passes, pure Dart in a background isolate). The file header, including the KDF
+  parameters, is authenticated, so tampering with it fails decryption.
+  Parameters in an untrusted file are range-checked before any work is done.
+  Measured: export took 814 ms on a motorola edge 2024 (debug build).
+- The passphrase is never stored; a forgotten passphrase cannot be recovered.
+
+### Merge rules (last writer wins, per note)
+
+| Situation | Result |
+|---|---|
+| Note unknown on this phone | added |
+| Same content | unchanged |
+| Different content, backup newer | updated from backup |
+| Different content, this phone newer or tied | this phone's version kept |
+| Newer delete vs older edit | the later change wins (and vice versa) |
+
+Importing the same backup twice is a no-op (tested). Restoring never detaches
+a local audio file from its note. There is no per-field merge: two edits to one
+note on different phones keep only the newer one, and the dialog reports how
+many such conflicts were resolved each way.

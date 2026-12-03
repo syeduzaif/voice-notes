@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/sync_id.dart';
 
 /// Local-first access to notes. All reads hide soft-deleted rows.
 class NotesRepository {
@@ -25,6 +26,7 @@ class NotesRepository {
           NotesCompanion.insert(
             title: Value(title),
             audioPath: Value(audioPath),
+            syncId: Value(newSyncId()),
             createdAt: now,
             updatedAt: now,
           ),
@@ -109,5 +111,31 @@ class NotesRepository {
     final q = _db.select(_db.summaryRuns)
       ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
     return q.watch();
+  }
+
+  /// Builds a safe FTS5 query: every word is quoted (so punctuation cannot
+  /// break the syntax) and matched as a prefix. Null when there is nothing to
+  /// search for.
+  static String? ftsQuery(String raw) {
+    final words = raw.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    if (words.isEmpty) return null;
+    return words.map((w) => '"${w.replaceAll('"', '""')}"*').join(' ');
+  }
+
+  /// Full-text search over title, transcript, summary and tasks, best match
+  /// first. An empty query lists everything.
+  Stream<List<Note>> search(String raw) {
+    final q = ftsQuery(raw);
+    if (q == null) return watchAll();
+    return _db
+        .customSelect(
+          'SELECT n.* FROM notes_fts JOIN notes n ON n.id = notes_fts.rowid '
+          'WHERE notes_fts MATCH ? AND n.deleted_at IS NULL '
+          'ORDER BY notes_fts.rank',
+          variables: [Variable<String>(q)],
+          readsFrom: {_db.notes},
+        )
+        .watch()
+        .map((rows) => rows.map((r) => _db.notes.map(r.data)).toList());
   }
 }

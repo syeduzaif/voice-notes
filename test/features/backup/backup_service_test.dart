@@ -1,0 +1,130 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_notes_local/core/db/app_database.dart';
+import 'package:voice_notes_local/features/backup/backup_crypto.dart';
+import 'package:voice_notes_local/features/backup/backup_service.dart';
+import 'package:voice_notes_local/features/notes/data/notes_repository.dart';
+
+const _fast = KdfParams(memoryKb: 64, iterations: 1);
+
+void main() {
+  late AppDatabase a;
+  late AppDatabase b;
+  late NotesRepository repoA;
+  late NotesRepository repoB;
+  var tick = 0;
+  DateTime clock() => DateTime.utc(2026, 1, 1).add(Duration(minutes: tick++));
+
+  setUp(() {
+    tick = 0;
+    a = AppDatabase.inMemory();
+    b = AppDatabase.inMemory();
+    repoA = NotesRepository(a, clock: clock);
+    repoB = NotesRepository(b, clock: clock);
+  });
+  tearDown(() async {
+    await a.close();
+    await b.close();
+  });
+
+  test('export then import copies notes to another phone', () async {
+    final id = await repoA.create(title: 'Groceries');
+    await repoA.updateTranscript(id, 'buy milk');
+    await repoA.saveSummary(id, 'Buy milk.', ['Buy milk']);
+
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    final summary = await BackupService(b).import(file, 'pw-12345');
+
+    expect(summary.added, 1);
+    final copied = (await b.select(b.notes).get()).single;
+    expect(copied.title, 'Groceries');
+    expect(copied.transcript, 'buy milk');
+    expect(copied.summary, 'Buy milk.');
+    expect(copied.tasks, 'Buy milk');
+    expect(copied.audioPath, isNull);
+  });
+
+  test('importing the same file twice is idempotent', () async {
+    await repoA.create(title: 'one');
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    final svc = BackupService(b);
+
+    await svc.import(file, 'pw-12345');
+    final second = await svc.import(file, 'pw-12345');
+
+    expect(second.added, 0);
+    expect(second.updated, 0);
+    expect(second.unchanged, 1);
+    expect(await b.select(b.notes).get(), hasLength(1));
+  });
+
+  test('an update keeps the local audio file attached', () async {
+    final idA = await repoA.create(title: 'v1');
+    final file1 = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(file1, 'pw-12345');
+    // Phone B attaches audio to its copy.
+    await (b.update(b.notes))
+        .write(const NotesCompanion(audioPath: Value('/audio/b.wav')));
+
+    // Phone A edits the note later and exports again.
+    await repoA.updateTranscript(idA, 'edited on A');
+    final file2 = await BackupService(a).export('pw-12345', params: _fast);
+    final summary = await BackupService(b).import(file2, 'pw-12345');
+
+    expect(summary.updated, 1);
+    final note = (await b.select(b.notes).get()).single;
+    expect(note.transcript, 'edited on A');
+    expect(note.audioPath, '/audio/b.wav');
+  });
+
+  test('this phone keeps its newer edit over an older backup', () async {
+    final idA = await repoA.create(title: 'shared');
+    final old = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(old, 'pw-12345');
+
+    // B edits after the backup was made.
+    await (b.update(b.notes)).write(
+      NotesCompanion(
+        transcript: const Value('newer on B'),
+        updatedAt: Value(DateTime.utc(2030)),
+      ),
+    );
+    expect(idA, isNotNull);
+
+    final summary = await BackupService(b).import(old, 'pw-12345');
+    expect(summary.keptLocal, 1);
+    expect((await b.select(b.notes).get()).single.transcript, 'newer on B');
+  });
+
+  test('deleted notes stay deleted after restore', () async {
+    final id = await repoA.create(title: 'gone');
+    await repoA.softDelete(id);
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+
+    await BackupService(b).import(file, 'pw-12345');
+
+    expect(await repoB.watchAll().first, isEmpty);
+    expect(await b.select(b.notes).get(), hasLength(1));
+  });
+
+  test('imported notes are searchable', () async {
+    final id = await repoA.create();
+    await repoA.updateTranscript(id, 'dentist next week');
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+
+    await BackupService(b).import(file, 'pw-12345');
+
+    expect(await repoB.search('dentist').first, hasLength(1));
+  });
+
+  test('wrong passphrase leaves the database untouched', () async {
+    await repoA.create(title: 'secret');
+    final file = await BackupService(a).export('right-pass', params: _fast);
+
+    await expectLater(
+      BackupService(b).import(file, 'wrong-pass'),
+      throwsA(isA<BackupCryptoException>()),
+    );
+    expect(await b.select(b.notes).get(), isEmpty);
+  });
+}

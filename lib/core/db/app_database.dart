@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../sync_id.dart';
+
 part 'app_database.g.dart';
 
 /// A voice note. Soft-deleted (deletedAt) so restore/sync can reconcile later.
@@ -16,6 +18,8 @@ class Notes extends Table {
   TextColumn get summary => text().withDefault(const Constant(''))();
   // One task per line.
   TextColumn get tasks => text().withDefault(const Constant(''))();
+  // Stable identity across devices/backups (see newSyncId).
+  TextColumn get syncId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -51,20 +55,71 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
-  // v2 adds Notes.tasks and the SummaryRuns table. Installed phones already
-  // hold a v1 database, so upgrade in place instead of dropping data.
+  // v2: Notes.tasks + SummaryRuns. v3: Notes.syncId (backfilled) + full-text
+  // search index. Installed phones already hold older databases, so upgrade in
+  // place instead of dropping data.
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _createSyncIndex();
+      await _createSearchIndex();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(notes, notes.tasks);
         await m.createTable(summaryRuns);
       }
+      if (from < 3) {
+        await m.addColumn(notes, notes.syncId);
+        final rows = await customSelect('SELECT id FROM notes').get();
+        for (final r in rows) {
+          await customStatement('UPDATE notes SET sync_id = ? WHERE id = ?', [
+            newSyncId(),
+            r.read<int>('id'),
+          ]);
+        }
+        await _createSyncIndex();
+        await _createSearchIndex();
+      }
     },
   );
+
+  Future<void> _createSyncIndex() => customStatement(
+    'CREATE UNIQUE INDEX IF NOT EXISTS notes_sync_id_idx '
+    'ON notes(sync_id)',
+  );
+
+  /// External-content FTS5 index over the text columns, kept in sync by
+  /// triggers. unicode61 tokenizes Urdu script as well as Latin text.
+  Future<void> _createSearchIndex() async {
+    const cols = 'title, transcript, summary, tasks';
+    await customStatement(
+      'CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5('
+      "$cols, content='notes', content_rowid='id', tokenize='unicode61')",
+    );
+    await customStatement(
+      'CREATE TRIGGER IF NOT EXISTS notes_fts_ai AFTER INSERT ON notes BEGIN '
+      'INSERT INTO notes_fts(rowid, $cols) VALUES '
+      '(new.id, new.title, new.transcript, new.summary, new.tasks); END',
+    );
+    await customStatement(
+      'CREATE TRIGGER IF NOT EXISTS notes_fts_ad AFTER DELETE ON notes BEGIN '
+      'INSERT INTO notes_fts(notes_fts, rowid, $cols) VALUES '
+      "('delete', old.id, old.title, old.transcript, old.summary, old.tasks); "
+      'END',
+    );
+    await customStatement(
+      'CREATE TRIGGER IF NOT EXISTS notes_fts_au AFTER UPDATE ON notes BEGIN '
+      'INSERT INTO notes_fts(notes_fts, rowid, $cols) VALUES '
+      "('delete', old.id, old.title, old.transcript, old.summary, old.tasks); "
+      'INSERT INTO notes_fts(rowid, $cols) VALUES '
+      '(new.id, new.title, new.transcript, new.summary, new.tasks); END',
+    );
+    await customStatement("INSERT INTO notes_fts(notes_fts) VALUES('rebuild')");
+  }
 }
 
 LazyDatabase openAppDatabase() {

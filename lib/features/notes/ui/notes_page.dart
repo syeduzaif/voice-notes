@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:whisper_ggml/whisper_ggml.dart';
 
+import '../../backup/backup_actions.dart';
 import '../../recording/playback_controller.dart';
 import '../../transcription/benchmarks_page.dart';
 import '../../transcription/transcription_controller.dart';
@@ -19,6 +20,8 @@ class NotesPage extends ConsumerWidget {
     final status = ref.watch(recordingControllerProvider);
     final playing = ref.watch(playbackControllerProvider);
     final jobs = ref.watch(transcriptionControllerProvider);
+    final searching = ref.watch(searchOpenProvider);
+    final query = ref.watch(searchQueryProvider);
 
     ref.listen(recordingControllerProvider, (_, next) {
       final message = switch (next) {
@@ -35,40 +38,93 @@ class NotesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Voice Notes'),
-        actions: [
-          PopupMenuButton<WhisperModel>(
-            tooltip: 'Whisper model',
-            icon: const Icon(Icons.memory),
-            initialValue: ref.watch(selectedModelProvider),
-            onSelected: ref.read(selectedModelProvider.notifier).select,
-            itemBuilder: (_) => [
-              for (final m in spikeModels)
-                PopupMenuItem(value: m, child: Text(m.modelName)),
-            ],
-          ),
-          PopupMenuButton<SpikeLanguage>(
-            tooltip: 'Language',
-            icon: const Icon(Icons.translate),
-            initialValue: ref.watch(selectedLanguageProvider),
-            onSelected: ref.read(selectedLanguageProvider.notifier).select,
-            itemBuilder: (_) => [
-              for (final l in SpikeLanguage.values)
-                PopupMenuItem(value: l, child: Text(l.label)),
-            ],
-          ),
-          IconButton(
-            tooltip: 'Benchmarks',
-            icon: const Icon(Icons.speed),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BenchmarksPage()),
-            ),
-          ),
-        ],
+        title: searching
+            ? TextField(
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search notes',
+                  border: InputBorder.none,
+                ),
+                onChanged: ref.read(searchQueryProvider.notifier).set,
+              )
+            : const Text('Voice Notes'),
+        actions: searching
+            ? [
+                IconButton(
+                  tooltip: 'Close search',
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    ref.read(searchQueryProvider.notifier).set('');
+                    ref.read(searchOpenProvider.notifier).set(false);
+                  },
+                ),
+              ]
+            : [
+                PopupMenuButton<WhisperModel>(
+                  tooltip: 'Whisper model',
+                  icon: const Icon(Icons.memory),
+                  initialValue: ref.watch(selectedModelProvider),
+                  onSelected: ref.read(selectedModelProvider.notifier).select,
+                  itemBuilder: (_) => [
+                    for (final m in spikeModels)
+                      PopupMenuItem(value: m, child: Text(m.modelName)),
+                  ],
+                ),
+                PopupMenuButton<SpikeLanguage>(
+                  tooltip: 'Language',
+                  icon: const Icon(Icons.translate),
+                  initialValue: ref.watch(selectedLanguageProvider),
+                  onSelected: ref
+                      .read(selectedLanguageProvider.notifier)
+                      .select,
+                  itemBuilder: (_) => [
+                    for (final l in SpikeLanguage.values)
+                      PopupMenuItem(value: l, child: Text(l.label)),
+                  ],
+                ),
+                IconButton(
+                  tooltip: 'Benchmarks',
+                  icon: const Icon(Icons.speed),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const BenchmarksPage(),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Search',
+                  icon: const Icon(Icons.search),
+                  onPressed: () =>
+                      ref.read(searchOpenProvider.notifier).set(true),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'More',
+                  onSelected: (v) {
+                    if (v == 'export') exportBackup(context, ref);
+                    if (v == 'import') importBackup(context, ref);
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'export',
+                      child: Text('Export backup'),
+                    ),
+                    PopupMenuItem(
+                      value: 'import',
+                      child: Text('Import backup'),
+                    ),
+                  ],
+                ),
+              ],
       ),
       body: notes.when(
         data: (items) => items.isEmpty
-            ? const Center(child: Text('Tap the mic to record your first note'))
+            ? Center(
+                child: Text(
+                  query.trim().isNotEmpty
+                      ? 'No notes match "$query"'
+                      : 'Tap the mic to record your first note',
+                ),
+              )
             : ListView.builder(
                 itemCount: items.length,
                 itemBuilder: (_, i) {

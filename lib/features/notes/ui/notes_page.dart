@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../recording/playback_controller.dart';
+import '../../recording/recording_controller.dart';
 import '../notes_providers.dart';
 
 class NotesPage extends ConsumerWidget {
@@ -9,27 +11,61 @@ class NotesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notes = ref.watch(notesProvider);
+    final status = ref.watch(recordingControllerProvider);
+    final playing = ref.watch(playbackControllerProvider);
+
+    ref.listen(recordingControllerProvider, (_, next) {
+      final message = switch (next) {
+        RecordingStatus.permissionDenied =>
+          'Microphone permission is needed to record.',
+        RecordingStatus.failed => 'Recording failed. Please try again.',
+        _ => null,
+      };
+      if (message != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(title: const Text('Voice Notes')),
       body: notes.when(
         data: (items) => items.isEmpty
-            ? const Center(child: Text('No notes yet'))
+            ? const Center(child: Text('Tap the mic to record your first note'))
             : ListView.builder(
                 itemCount: items.length,
-                itemBuilder: (_, i) => ListTile(
-                  title: Text(
-                    items[i].title.isEmpty ? 'Untitled note' : items[i].title,
-                  ),
-                  subtitle: Text(items[i].createdAt.toIso8601String()),
-                ),
+                itemBuilder: (_, i) {
+                  final note = items[i];
+                  final path = note.audioPath;
+                  return ListTile(
+                    title: Text(
+                      note.title.isEmpty ? 'Untitled note' : note.title,
+                    ),
+                    subtitle: Text(note.createdAt.toIso8601String()),
+                    trailing: path == null
+                        ? null
+                        : IconButton(
+                            tooltip: playing == path ? 'Stop' : 'Play',
+                            icon: Icon(
+                              playing == path ? Icons.stop : Icons.play_arrow,
+                            ),
+                            onPressed: () => ref
+                                .read(playbackControllerProvider.notifier)
+                                .toggle(path),
+                          ),
+                  );
+                },
               ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Could not load notes: $e')),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => ref.read(notesRepositoryProvider).create(),
-        tooltip: 'New note',
-        child: const Icon(Icons.add),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () =>
+            ref.read(recordingControllerProvider.notifier).toggle(),
+        icon: Icon(
+          status == RecordingStatus.recording ? Icons.stop : Icons.mic,
+        ),
+        label: Text(status == RecordingStatus.recording ? 'Stop' : 'Record'),
       ),
     );
   }

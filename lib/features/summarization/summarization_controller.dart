@@ -16,7 +16,8 @@ final selectedSummaryModelProvider =
 
 class SelectedSummaryModel extends Notifier<SummaryModel> {
   @override
-  SummaryModel build() => SummaryModel.qwen05;
+  // 1.5B: far more faithful than 0.5B on-device (see README), ~2x slower.
+  SummaryModel build() => SummaryModel.qwen15;
 
   void select(SummaryModel model) => state = model;
 }

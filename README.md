@@ -94,6 +94,7 @@ Whisper errors ("be next in a voice" for "send the invoice").
   use-only-what-was-said rule.
 - 1.5B is about 2x slower and 2.2x larger but far more faithful. Both fit in
   memory on the test phone (motorola edge 2024).
+- Default summary model is 1.5B (switchable to 0.5B on the note screen).
 - Model files are downloaded once with a size check, behind a confirm dialog;
   summaries run automatically only if the model is already on the phone.
 - DB upgraded v1 -> v2 in place on a real phone with existing notes (verified).

@@ -111,6 +111,12 @@ void main() {
     expect(fake.calls, 1);
   });
 
+  test('default summary model is the 1.5B', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    expect(c.read(selectedSummaryModelProvider), SummaryModel.qwen15);
+  });
+
   test('model sizes are the verified file sizes', () {
     expect(SummaryModel.qwen05.bytes, 491400032);
     expect(SummaryModel.qwen05.megabytes, 469);

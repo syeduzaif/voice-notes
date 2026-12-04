@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws the Voice Notes launcher icons (pure standard library, no downloads).
 
-A cream microphone on the app's terracotta. Writes:
+A small cream microphone above three lines of text (voice becoming text) on
+deep teal. Writes:
   - Android legacy, adaptive (foreground) and themed (monochrome) icons
   - iOS app icon set (flattened, no alpha channel)
   - the 512 px Google Play icon in docs/store/
@@ -16,8 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "android/app/src/main/res"
-BG = (0x8F, 0x4C, 0x38)    # the app's Material primary (deepOrange seed)
-FG = (0xFF, 0xF1, 0xEC)    # light surface tint
+BG = (0x0E, 0x5A, 0x5E)    # deep teal
+FG = (0xFF, 0xF3, 0xE0)    # warm cream
 
 
 def png(path, w, h, rows, alpha):
@@ -42,11 +43,8 @@ def seg(px, py, ax, ay, bx, by):
     return math.hypot(px - ax - t * dx, py - ay - t * dy)
 
 
-def mic_distance(x, y, s):
-    """Signed distance (unit canvas) to the microphone, scaled by s about the
-    centre. Negative inside."""
-    x = 0.5 + (x - 0.5) / s
-    y = 0.5 + (y - 0.5) / s
+def mic_shape(x, y):
+    """Distance to a microphone drawn in its own unit space (centre 0.5)."""
     d = seg(x, y, 0.5, 0.375, 0.5, 0.455) - 0.095              # capsule
     cy, R, t = 0.46, 0.165, 0.032                              # U holder
     dx, dy = x - 0.5, y - cy
@@ -56,6 +54,25 @@ def mic_distance(x, y, s):
         d = min(d, math.hypot(abs(dx) - R, dy) - t / 2)
     d = min(d, seg(x, y, 0.5, 0.625, 0.5, 0.715) - t / 2)      # stem
     d = min(d, seg(x, y, 0.42, 0.715, 0.58, 0.715) - t / 2)    # base
+    return d
+
+
+MIC_SCALE, MIC_CY = 0.55, 0.35      # a small mic, high on the canvas
+LINES = [(0.56, 0.48), (0.645, 0.40), (0.73, 0.26)]   # (y, length), centred
+LINE_T = 0.045
+
+
+def symbol_distance(x, y, s):
+    """Signed distance (unit canvas) to the whole symbol, scaled by s about the
+    centre. Negative inside."""
+    x = 0.5 + (x - 0.5) / s
+    y = 0.5 + (y - 0.5) / s
+    # microphone, shrunk and moved up
+    d = mic_shape(0.5 + (x - 0.5) / MIC_SCALE,
+                  0.505 + (y - MIC_CY) / MIC_SCALE) * MIC_SCALE
+    for ly, length in LINES:
+        d = min(d, seg(x, y, 0.5 - length / 2, ly, 0.5 + length / 2, ly)
+                - LINE_T / 2)
     return d * s
 
 
@@ -77,7 +94,7 @@ def render(size, kind, scale):
         row = bytearray()
         for i in range(size):
             x = (i + 0.5) / size
-            m = cover(mic_distance(x, y, scale), size)
+            m = cover(symbol_distance(x, y, scale), size)
             if kind == "foreground":
                 row += bytes((*FG, round(255 * m)))
             elif kind == "mono":

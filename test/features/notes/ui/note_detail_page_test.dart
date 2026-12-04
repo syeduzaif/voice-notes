@@ -163,10 +163,11 @@ void main() {
     await tapSave(tester);
 
     await tester.runAsync(() async {
-      await tester.tap(find.widgetWithText(TextButton, 'Summarize again'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Summarize again'));
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
-    await tester.pumpAndSettle();
+    // The spinner animates while summarizing, so pumpAndSettle would not end.
+    await tester.pump();
 
     expect(summarizer.calls, 1);
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -185,7 +186,7 @@ void main() {
     await tapSave(tester);
 
     await tester.runAsync(() async {
-      await tester.tap(find.widgetWithText(TextButton, 'Summarize again'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Summarize again'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();

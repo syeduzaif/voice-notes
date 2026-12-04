@@ -3,6 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/text_direction.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/error_card.dart';
+import '../../../core/widgets/on_device_cue.dart';
+import '../../recording/playback_controller.dart';
 import '../../summarization/summarization_controller.dart';
 import '../../summarization/summarizer.dart';
 import '../../transcription/transcription_controller.dart';
@@ -23,6 +28,7 @@ class NoteDetailPage extends ConsumerStatefulWidget {
 
 class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
   final _draft = TextEditingController();
+  final _transcriptKey = GlobalKey();
   var _editing = false;
   // Transcript as it was when editing started; also the "expected" value for
   // the save, so a changed note is never overwritten blindly.
@@ -45,6 +51,14 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
     _original = transcript;
     _draft.text = transcript;
     setState(() => _editing = true);
+    // The transcript card sits below the summary; bring the editor and its
+    // Save button into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _transcriptKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx, duration: Duration.zero);
+      }
+    });
   }
 
   Future<bool> _confirmDiscard() async {
@@ -126,13 +140,22 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
       return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
     }
 
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final tasks = note.tasks.isEmpty ? <String>[] : note.tasks.split('\n');
     final audio = note.audioPath;
+    final title = noteTitle(
+      title: note.title,
+      summary: note.summary,
+      transcript: note.transcript,
+    );
 
     final hasText =
         note.transcript.isNotEmpty ||
         note.summary.isNotEmpty ||
         note.tasks.isNotEmpty;
+    final summarizing = sumStatus == SummaryStatus.running;
+    final transcribing = sttStatus == TranscriptionStatus.running;
 
     return PopScope(
       canPop: !_dirty,
@@ -143,7 +166,6 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Note'),
           actions: [
             IconButton(
               tooltip: 'Share or copy note',
@@ -164,9 +186,10 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 if (deleted && context.mounted) Navigator.of(context).pop();
               },
             ),
+            // Moves to Settings in feature 2.
             PopupMenuButton<SummaryModel>(
-              tooltip: 'Summary model',
-              icon: const Icon(Icons.auto_awesome),
+              tooltip: 'Summary quality',
+              icon: const Icon(Icons.more_vert),
               initialValue: model,
               onSelected: ref
                   .read(selectedSummaryModelProvider.notifier)
@@ -181,133 +204,241 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
             ),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              noteTitle(
-                title: note.title,
-                summary: note.summary,
-                transcript: note.transcript,
-              ),
-              style: Theme.of(context).textTheme.headlineSmall,
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSpace.maxReadingWidth,
             ),
-            const SizedBox(height: 4),
-            Text(friendlyDate(note.createdAt, now: DateTime.now())),
-            const SizedBox(height: 16),
-            Row(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.pageGutter,
+                AppSpace.xxs,
+                AppSpace.pageGutter,
+                AppSpace.fabClearance,
+              ),
               children: [
-                const Expanded(child: _Heading('Transcript')),
-                if (!_editing &&
-                    note.transcript.isNotEmpty &&
-                    sttStatus != TranscriptionStatus.running)
-                  IconButton(
-                    tooltip: 'Edit transcript',
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _startEdit(note.transcript),
+                Text(
+                  title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: contentDirection(title),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: cs.onSurface,
                   ),
+                ),
+                const SizedBox(height: AppSpace.xxs),
+                Text(
+                  friendlyDate(note.createdAt, now: DateTime.now()),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                if (audio != null) ...[
+                  const SizedBox(height: AppSpace.md),
+                  _AudioBar(path: audio),
+                ],
+                const SizedBox(height: AppSpace.md),
+                _SectionCard(
+                  heading: 'Summary',
+                  trailing: const OnDeviceCue(
+                    text: 'Summarized on this device',
+                  ),
+                  child: _summaryBody(note, tasks, sumStatus, summarizing),
+                ),
+                if (tasks.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.md),
+                  _SectionCard(
+                    heading: 'Tasks',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final t in tasks)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpace.xxs,
+                            ),
+                            child: _BodyText('\u2022 $t'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpace.md),
+                _SectionCard(
+                  key: _transcriptKey,
+                  heading: 'Transcript',
+                  badge: hasArabicScript(note.transcript)
+                      ? const _ExperimentalBadge()
+                      : null,
+                  trailing:
+                      !_editing && note.transcript.isNotEmpty && !transcribing
+                      ? IconButton(
+                          tooltip: 'Edit transcript',
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => _startEdit(note.transcript),
+                        )
+                      : null,
+                  child: _transcriptBody(note, audio, sttStatus),
+                ),
               ],
             ),
-            if (_editing)
-              _TranscriptEditor(
-                controller: _draft,
-                original: _original,
-                onCancel: _cancelEdit,
-                onSave: () => _saveEdit(note),
-              )
-            else if (sttStatus == TranscriptionStatus.running)
-              const Text('Transcribing...')
-            else if (note.transcript.isEmpty)
-              Row(
-                children: [
-                  const Expanded(child: Text('No transcript yet.')),
-                  if (audio != null)
-                    TextButton(
-                      onPressed: () => ref
-                          .read(transcriptionControllerProvider.notifier)
-                          .transcribe(note.id, audio),
-                      child: Text(
-                        sttStatus == TranscriptionStatus.failed
-                            ? 'Retry'
-                            : 'Transcribe',
-                      ),
-                    ),
-                ],
-              )
-            else
-              SelectableText(note.transcript),
-            const SizedBox(height: 24),
-            const _Heading('Summary'),
-            if (_summaryStale && sumStatus != SummaryStatus.running)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'You changed the transcript. The summary and tasks '
-                        'below were made from the old text.',
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Wrap(
-                          children: [
-                            TextButton(
-                              onPressed: () =>
-                                  setState(() => _summaryStale = false),
-                              child: const Text('Keep as is'),
-                            ),
-                            TextButton(
-                              onPressed: () async {
-                                await _summarize(
-                                  context,
-                                  ref,
-                                  note.id,
-                                  note.transcript,
-                                );
-                                if (mounted) {
-                                  setState(() => _summaryStale = false);
-                                }
-                              },
-                              child: const Text('Summarize again'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            if (sumStatus == SummaryStatus.running)
-              const Text('Summarizing on your phone...')
-            else if (note.summary.isNotEmpty)
-              SelectableText(note.summary)
-            else
-              const Text('No summary yet.'),
-            if (tasks.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              const _Heading('Tasks'),
-              for (final t in tasks) Text('• $t'),
-            ],
-            const SizedBox(height: 24),
-            if (note.transcript.isNotEmpty &&
-                sumStatus != SummaryStatus.running)
-              FilledButton.icon(
-                icon: const Icon(Icons.auto_awesome),
-                onPressed: () =>
-                    _summarize(context, ref, note.id, note.transcript),
-                label: Text(
-                  sumStatus == SummaryStatus.failed
-                      ? 'Retry summary'
-                      : note.summary.isEmpty
-                      ? 'Summarize'
-                      : 'Summarize again',
-                ),
-              ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _summaryBody(
+    Note note,
+    List<String> tasks,
+    SummaryStatus? sumStatus,
+    bool summarizing,
+  ) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final hasTranscript = note.transcript.isNotEmpty;
+    final failed = sumStatus == SummaryStatus.failed;
+    final label = failed
+        ? 'Retry summary'
+        : note.summary.isEmpty
+        ? 'Summarize'
+        : 'Summarize again';
+    Future<void> run() => _summarize(context, ref, note.id, note.transcript);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_summaryStale && !summarizing)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: Card(
+              color: cs.tertiaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'You changed the transcript. The summary and tasks '
+                      'below were made from the old text.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: cs.onTertiaryContainer,
+                      ),
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: AppSpace.xs,
+                      children: [
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: cs.onTertiaryContainer,
+                          ),
+                          onPressed: () =>
+                              setState(() => _summaryStale = false),
+                          child: const Text('Keep as is'),
+                        ),
+                        FilledButton.tonal(
+                          onPressed: () async {
+                            await run();
+                            if (mounted) setState(() => _summaryStale = false);
+                          },
+                          child: const Text('Summarize again'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (summarizing)
+          const _Progress('Summarizing on this device...')
+        else if (note.summary.isNotEmpty)
+          _BodyText(note.summary)
+        else if (!failed)
+          Text(
+            'No summary yet.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        if (failed && !summarizing) ...[
+          const SizedBox(height: AppSpace.sm),
+          ErrorCard(
+            title: 'The summary did not finish',
+            message: 'Your transcript is untouched.',
+            actions: [TextButton(onPressed: run, child: Text(label))],
+          ),
+        ] else if (hasTranscript && !summarizing && !_summaryStale) ...[
+          const SizedBox(height: AppSpace.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonalIcon(
+              icon: const Icon(Icons.auto_awesome),
+              onPressed: run,
+              label: Text(label),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _transcriptBody(
+    Note note,
+    String? audio,
+    TranscriptionStatus? sttStatus,
+  ) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    if (_editing) {
+      return _TranscriptEditor(
+        controller: _draft,
+        original: _original,
+        onCancel: _cancelEdit,
+        onSave: () => _saveEdit(note),
+      );
+    }
+    if (sttStatus == TranscriptionStatus.running) {
+      return const _Progress('Transcribing on this device...');
+    }
+    if (note.transcript.isNotEmpty) return _BodyText(note.transcript);
+    if (sttStatus == TranscriptionStatus.failed && audio != null) {
+      return ErrorCard(
+        title: 'Transcription failed',
+        message: 'Your recording is safe. Try again.',
+        actions: [
+          TextButton(
+            onPressed: () => ref
+                .read(transcriptionControllerProvider.notifier)
+                .transcribe(note.id, audio),
+            child: const Text('Retry'),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'No transcript yet.',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: cs.onSurfaceVariant,
+          ),
+        ),
+        if (audio != null) ...[
+          const SizedBox(height: AppSpace.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonal(
+              onPressed: () => ref
+                  .read(transcriptionControllerProvider.notifier)
+                  .transcribe(note.id, audio),
+              child: const Text('Transcribe'),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -388,11 +519,7 @@ class _TranscriptEditor extends StatelessWidget {
               inputFormatters: [
                 LengthLimitingTextInputFormatter(kMaxTranscriptChars),
               ],
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                errorText: problem,
-                errorMaxLines: 3,
-              ),
+              decoration: InputDecoration(errorText: problem, errorMaxLines: 3),
             ),
             const SizedBox(height: 8),
             Row(
@@ -413,13 +540,163 @@ class _TranscriptEditor extends StatelessWidget {
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+/// Selectable body text; Urdu (Arabic script) aligns right-to-left per content.
+class _BodyText extends StatelessWidget {
+  const _BodyText(this.text);
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dir = contentDirection(text);
+    return SelectableText(
+      text,
+      textAlign: TextAlign.start,
+      textDirection: dir,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        color: theme.colorScheme.onSurface,
+        height: dir == TextDirection.rtl ? 1.8 : null,
+      ),
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        const SizedBox.square(
+          dimension: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        const SizedBox(width: AppSpace.sm),
+        Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+      ],
+    );
+  }
+}
+
+class _ExperimentalBadge extends StatelessWidget {
+  const _ExperimentalBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.tertiaryContainer,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.xs,
+          vertical: AppSpace.xxs,
+        ),
+        child: Text(
+          'Experimental',
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: cs.onTertiaryContainer,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AudioBar extends ConsumerWidget {
+  const _AudioBar({required this.path});
+  final String path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final playing = ref.watch(playbackControllerProvider) == path;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.xs,
+          vertical: AppSpace.xxs,
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: playing ? 'Stop' : 'Play',
+              icon: Icon(playing ? Icons.stop : Icons.play_arrow),
+              onPressed: () =>
+                  ref.read(playbackControllerProvider.notifier).toggle(path),
+            ),
+            Text(
+              'Recording',
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.heading,
+    required this.child,
+    this.trailing,
+    this.badge,
+    super.key,
+  });
+
+  final String heading;
+  final Widget child;
+  final Widget? trailing;
+  final Widget? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: AppSpace.xs,
+                    runSpacing: AppSpace.xxs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          heading,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      ?badge,
+                      if (trailing is OnDeviceCue) trailing!,
+                    ],
+                  ),
+                ),
+                if (trailing != null && trailing is! OnDeviceCue) trailing!,
+              ],
+            ),
+            const SizedBox(height: AppSpace.xs),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
 }

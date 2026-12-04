@@ -56,6 +56,26 @@ void main() {
     return c;
   }
 
+  test(
+    'a finished transcription does not overwrite text the user typed',
+    () async {
+      final c = containerWith(FakeTranscriber());
+      final repo = c.read(notesRepositoryProvider);
+      final id = await repo.create(audioPath: wavPath);
+      await repo.updateTranscript(id, 'typed by hand');
+
+      await c
+          .read(transcriptionControllerProvider.notifier)
+          .transcribe(id, wavPath);
+
+      expect(
+        (await db.select(db.notes).get()).single.transcript,
+        'typed by hand',
+      );
+      expect(c.read(transcriptionControllerProvider), isEmpty);
+    },
+  );
+
   test('success saves transcript and a benchmark run', () async {
     final c = containerWith(FakeTranscriber());
     final id = await c.read(notesRepositoryProvider).create(audioPath: wavPath);

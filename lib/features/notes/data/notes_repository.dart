@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/sync_id.dart';
+import '../transcript_edit.dart';
 
 /// Local-first access to notes. All reads hide deleted rows.
 ///
@@ -37,6 +38,9 @@ class NotesRepository {
         );
   }
 
+  /// Unconditional low-level write (tests, tools). The app itself uses
+  /// [fillTranscript] for the machine and [editTranscript] for the user.
+  ///
   /// Writes to a deleted note are ignored, so a transcription or summary that
   /// finishes after the user deleted the note cannot bring its text back.
   Future<void> updateTranscript(int id, String transcript) {
@@ -45,6 +49,50 @@ class NotesRepository {
     )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(
       NotesCompanion(transcript: Value(transcript), updatedAt: Value(_now())),
     );
+  }
+
+  /// Stores a machine transcript, but only into a note that has none yet, so a
+  /// transcription that finishes late can never replace text the user typed.
+  /// Returns false when nothing was written (deleted note or text present).
+  Future<bool> fillTranscript(int id, String transcript) async {
+    final rows =
+        await (_db.update(_db.notes)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  t.deletedAt.isNull() &
+                  t.transcript.equals(''),
+            ))
+            .write(
+              NotesCompanion(
+                transcript: Value(transcript),
+                updatedAt: Value(_now()),
+              ),
+            );
+    return rows > 0;
+  }
+
+  /// Saves a transcript the user corrected. The text is normalized (see
+  /// [normalizeTranscript]); empty, too long and unchanged text are not saved,
+  /// and neither is a deleted note. When [expected] is given the write only
+  /// happens if the stored transcript still equals it. Returns true when the
+  /// note was changed; that also moves `updatedAt`, so a backup merge treats
+  /// the edit as the newest version, and the search index follows by trigger.
+  Future<bool> editTranscript(int id, String text, {String? expected}) async {
+    final next = normalizeTranscript(text);
+    if (next.isEmpty || next.length > kMaxTranscriptChars) return false;
+    final rows =
+        await (_db.update(_db.notes)..where((t) {
+              var c =
+                  t.id.equals(id) &
+                  t.deletedAt.isNull() &
+                  t.transcript.equals(next).not();
+              if (expected != null) c = c & t.transcript.equals(expected);
+              return c;
+            }))
+            .write(
+              NotesCompanion(transcript: Value(next), updatedAt: Value(_now())),
+            );
+    return rows > 0;
   }
 
   /// Erases the note's text and recording reference and removes its timing
@@ -111,16 +159,31 @@ class NotesRepository {
     return q.watchSingleOrNull();
   }
 
-  Future<void> saveSummary(int id, String summary, List<String> tasks) {
-    return (_db.update(
-      _db.notes,
-    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(
-      NotesCompanion(
-        summary: Value(summary),
-        tasks: Value(tasks.join('\n')),
-        updatedAt: Value(_now()),
-      ),
-    );
+  /// When [ifTranscript] is given the summary is only stored if the note's
+  /// transcript is still that text, so a summary of an old version cannot land
+  /// on a transcript the user has since corrected. Returns true when stored.
+  Future<bool> saveSummary(
+    int id,
+    String summary,
+    List<String> tasks, {
+    String? ifTranscript,
+  }) async {
+    final rows =
+        await (_db.update(_db.notes)..where((t) {
+              var c = t.id.equals(id) & t.deletedAt.isNull();
+              if (ifTranscript != null) {
+                c = c & t.transcript.equals(ifTranscript);
+              }
+              return c;
+            }))
+            .write(
+              NotesCompanion(
+                summary: Value(summary),
+                tasks: Value(tasks.join('\n')),
+                updatedAt: Value(_now()),
+              ),
+            );
+    return rows > 0;
   }
 
   Future<void> addSummaryRun({

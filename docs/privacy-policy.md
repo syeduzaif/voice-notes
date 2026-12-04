@@ -22,7 +22,7 @@ control.
 | Data | Why | Where |
 |---|---|---|
 | Voice recordings | So you can play a note back and re-transcribe it | The app's private storage |
-| Transcripts, summaries, tasks and titles | The notes themselves, and search | A database in the app's private storage |
+| Transcripts (including your corrections), summaries, tasks and titles | The notes themselves, and search | A database in the app's private storage |
 | Speech and language model files | To transcribe and summarize on the device | The app's private storage |
 | Timing records (how long a transcription or summary took) | Shown on the Benchmarks screen so you can see how fast your phone is | The same database |
 
@@ -69,6 +69,13 @@ Argon2id). The passphrase is never stored or sent anywhere.
 ## Sharing
 
 I do not sell, rent or share your data. I do not have it.
+
+The app has **Copy** and **Share** buttons on a note. They are your actions:
+you choose which parts of the note to include (summary, tasks, transcript), and
+the text goes to the clipboard or to the app you pick in Android's share menu.
+The app itself sends nothing over the internet when you do this. Once you hand
+text to another app, that app's own terms apply. Anything you copy stays on the
+clipboard until something replaces it, and other apps may be able to read it.
 
 ## Deleting your data
 

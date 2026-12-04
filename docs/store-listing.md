@@ -20,6 +20,8 @@ depends on Google's current rules; check it in Play Console before relying on it
 > • Works offline. After a one-time model download, no internet is needed.
 > • Speech to text, best in English. Urdu is experimental and less accurate.
 > • Automatic summary and task list for each note.
+> • Fix mistakes: edit the transcript on the note screen.
+> • Copy or share a note as plain text. You choose what to include.
 > • Search across titles, transcripts, summaries and tasks.
 > • Encrypted backup. Export your notes with a passphrase only you know, and
 >   import them on another phone.

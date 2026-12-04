@@ -88,7 +88,7 @@ class TranscriptionController extends Notifier<Map<int, TranscriptionStatus>> {
       );
       if (!ref.mounted) return;
       final repo = ref.read(notesRepositoryProvider);
-      await repo.updateTranscript(noteId, result.text);
+      final stored = await repo.fillTranscript(noteId, result.text);
       await repo.addRun(
         noteId: noteId,
         model: result.model,
@@ -97,6 +97,8 @@ class TranscriptionController extends Notifier<Map<int, TranscriptionStatus>> {
       );
       if (!ref.mounted) return;
       state = {...state}..remove(noteId);
+      // Not stored: the note was deleted or already has text (the user's).
+      if (!stored) return;
       unawaited(
         ref
             .read(summarizationControllerProvider.notifier)

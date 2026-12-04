@@ -107,6 +107,18 @@ Whisper errors ("be next in a voice" for "send the invoice").
   expected tasks to measure accuracy instead of judging by eye.
 - Release-build timings, memory use and battery cost are not measured yet.
 
+## Editing and sharing a note
+
+- The transcript can be edited on the note screen. Saves are guarded in the
+  repository (no empty text, 50,000-character limit, deleted notes ignored; a
+  late transcription or summary never overwrites an edit); an edit moves
+  `updatedAt`, so backups and search follow. After an edit the app offers
+  "Summarize again" but never runs it by itself. The original machine text is
+  not kept (decisions D-004 to D-007 in `docs/product/decision-log.md`).
+- Copy or Share builds plain text (title, date, summary, tasks, transcript;
+  the user picks the parts) and hands it to the clipboard or the Android share
+  sheet. No network call. Not yet checked on a real phone.
+
 ## Search and backup (week 3)
 
 ### Full-text search

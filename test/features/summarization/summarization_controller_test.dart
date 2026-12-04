@@ -52,7 +52,9 @@ void main() {
 
   test('summarize saves summary, tasks and a run', () async {
     final c = containerWith(FakeSummarizer());
-    final id = await c.read(notesRepositoryProvider).create();
+    final repo = c.read(notesRepositoryProvider);
+    final id = await repo.create();
+    await repo.updateTranscript(id, _long);
 
     await c.read(summarizationControllerProvider.notifier).summarize(id, _long);
 
@@ -121,5 +123,22 @@ void main() {
     expect(SummaryModel.qwen05.bytes, 491400032);
     expect(SummaryModel.qwen05.megabytes, 469);
     expect(SummaryModel.qwen15.bytes, 1117320736);
+  });
+
+  test('a summary finishing after the user edited the transcript is dropped', () async {
+    final c = containerWith(FakeSummarizer());
+    final repo = c.read(notesRepositoryProvider);
+    final id = await repo.create();
+    await repo.updateTranscript(id, _long);
+
+    // The user corrects the text; then a run that started on the old text ends.
+    await repo.editTranscript(id, 'I need to buy bread tomorrow morning.');
+    await c.read(summarizationControllerProvider.notifier).summarize(id, _long);
+
+    final note = (await db.select(db.notes).get()).single;
+    expect(note.summary, '');
+    expect(note.tasks, '');
+    expect(note.transcript, 'I need to buy bread tomorrow morning.');
+    expect(c.read(summarizationControllerProvider), isEmpty);
   });
 }

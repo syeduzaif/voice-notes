@@ -9,9 +9,10 @@ Status: [ ] open, [x] done, [?] needs owner decision.
       phone.) Title a note from the first line of its summary (fall
       back to the first words of the transcript). Show friendly dates ("Today
       3:18 PM", "Yesterday") instead of ISO strings.
-- [ ] **Fix and reuse a transcript.** Edit the transcript text, copy a note, share
-      a note as text. The small Whisper model makes mistakes; users must be able
-      to correct them.
+- [x] **Fix and reuse a transcript.** (D-004 to D-008; done 2026-12-05, not yet
+      checked on a phone.) Edit the transcript text, copy a note, share a note
+      as text. The small Whisper model makes mistakes; users must be able to
+      correct them.
 - [ ] **First-run model choice.** Explain the one-time downloads, offer a quick
       option (about 470 MB) and a better one (about 1.1 GB), and show download
       progress. Decide the default. (Owner decision if it changes what is
@@ -19,9 +20,17 @@ Status: [ ] open, [x] done, [?] needs owner decision.
 - [ ] **Tasks you can tick off.** Checkboxes on the task list in a note.
 
 - [ ] **Edit note title.** `Notes.title` is now the user override (empty means
-      derive); add a rename action. Found during D-002.
+      derive); add a rename action. Found during D-002. Out of scope in the
+      transcript-editing run; reuse the `editTranscript` rules (D-006:
+      normalize, no write when unchanged, deleted notes ignored, `updatedAt`).
 
 ## Next
+
+- [ ] **Persistent "summary out of date" flag.** D-004 shows the prompt only
+      until the user leaves the note. A flag would need a schema change (v4);
+      do it only if users miss it.
+- [ ] **Optional "restore original transcript".** Needs a v4 column (D-005);
+      do it with "Measure quality" if before/after pairs are wanted.
 
 - [ ] **Measure quality.** A small fixed set of recordings with expected
       transcripts and tasks, scored in a test or script, so the README and case

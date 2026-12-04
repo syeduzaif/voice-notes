@@ -52,7 +52,14 @@ class SummarizationController extends Notifier<Map<int, SummaryStatus>> {
       final result = await ref.read(summarizerProvider).summarize(transcript);
       if (!ref.mounted) return;
       final repo = ref.read(notesRepositoryProvider);
-      await repo.saveSummary(noteId, result.summary, result.tasks);
+      // Only store the summary if the transcript is still the text it was
+      // made from; the user may have corrected it while the model ran.
+      await repo.saveSummary(
+        noteId,
+        result.summary,
+        result.tasks,
+        ifTranscript: transcript,
+      );
       await repo.addSummaryRun(
         noteId: noteId,
         model: result.model,

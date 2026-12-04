@@ -160,4 +160,18 @@ void main() {
     );
     expect(await b.select(b.notes).get(), isEmpty);
   });
+
+  test('a transcript edited on one phone wins on the other', () async {
+    final id = await repoA.create(title: 'Talk');
+    await repoA.updateTranscript(id, 'buy mlik');
+    final first = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(first, 'pw-12345');
+
+    await repoA.editTranscript(id, 'buy milk');
+    final second = await BackupService(a).export('pw-12345', params: _fast);
+    final summary = await BackupService(b).import(second, 'pw-12345');
+
+    expect(summary.updated, 1);
+    expect((await b.select(b.notes).get()).single.transcript, 'buy milk');
+  });
 }

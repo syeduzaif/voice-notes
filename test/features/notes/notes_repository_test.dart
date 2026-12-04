@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/features/notes/data/notes_repository.dart';
+import 'package:voice_notes_local/features/notes/transcript_edit.dart';
 
 void main() {
   late AppDatabase db;
@@ -145,5 +146,106 @@ void main() {
     final after = (await repo.watchAll().first).single;
     expect(after.transcript, 'hello world');
     expect(after.updatedAt.isAfter(before), isTrue);
+  });
+
+  group('editing a transcript', () {
+    Future<Note> only() async => (await db.select(db.notes).get()).single;
+
+    test(
+      'saves the text, moves updatedAt and the search index follows',
+      () async {
+        final id = await repo.create();
+        await repo.updateTranscript(id, 'buy mlik');
+        final before = (await only()).updatedAt;
+
+        expect(await repo.editTranscript(id, 'buy milk'), isTrue);
+
+        final note = await only();
+        expect(note.transcript, 'buy milk');
+        expect(note.updatedAt.isAfter(before), isTrue);
+        expect(await repo.search('milk').first, hasLength(1));
+        expect(await repo.search('mlik').first, isEmpty);
+      },
+    );
+
+    test('normalizes the text it stores', () async {
+      final id = await repo.create();
+      await repo.updateTranscript(id, 'x');
+      await repo.editTranscript(id, '  one\r\ntwo  ');
+      expect((await only()).transcript, 'one\ntwo');
+    });
+
+    test('empty and too long text are refused', () async {
+      final id = await repo.create();
+      await repo.updateTranscript(id, 'keep me');
+      expect(await repo.editTranscript(id, '  \n'), isFalse);
+      expect(
+        await repo.editTranscript(id, 'a' * (kMaxTranscriptChars + 1)),
+        isFalse,
+      );
+      expect((await only()).transcript, 'keep me');
+    });
+
+    test('unchanged text does not touch updatedAt', () async {
+      final id = await repo.create();
+      await repo.updateTranscript(id, 'same');
+      final before = (await only()).updatedAt;
+      expect(await repo.editTranscript(id, 'same '), isFalse);
+      expect((await only()).updatedAt, before);
+    });
+
+    test('a deleted note ignores edits and stays empty', () async {
+      final id = await repo.create();
+      await repo.updateTranscript(id, 'secret');
+      await repo.deleteNote(id);
+      expect(await repo.editTranscript(id, 'back again'), isFalse);
+      expect((await only()).transcript, '');
+    });
+
+    test('expected text guards against a note that changed', () async {
+      final id = await repo.create();
+      await repo.updateTranscript(id, 'current');
+      expect(await repo.editTranscript(id, 'mine', expected: 'old'), isFalse);
+      expect(
+        await repo.editTranscript(id, 'mine', expected: 'current'),
+        isTrue,
+      );
+      expect((await only()).transcript, 'mine');
+    });
+
+    test('a late machine transcript never replaces the user text', () async {
+      final id = await repo.create();
+      expect(await repo.fillTranscript(id, 'machine one'), isTrue);
+      await repo.editTranscript(id, 'user fixed');
+      expect(await repo.fillTranscript(id, 'machine two'), isFalse);
+      expect((await only()).transcript, 'user fixed');
+    });
+
+    test('fillTranscript ignores a deleted note', () async {
+      final id = await repo.create();
+      await repo.deleteNote(id);
+      expect(await repo.fillTranscript(id, 'late'), isFalse);
+      expect((await only()).transcript, '');
+    });
+
+    test('a summary of an old transcript is not stored', () async {
+      final id = await repo.create();
+      await repo.updateTranscript(id, 'old text');
+      await repo.editTranscript(id, 'new text');
+      expect(
+        await repo.saveSummary(id, 'old summary', [
+          't',
+        ], ifTranscript: 'old text'),
+        isFalse,
+      );
+      expect((await only()).summary, '');
+      expect(
+        await repo.saveSummary(id, 'new summary', [
+          't',
+        ], ifTranscript: 'new text'),
+        isTrue,
+      );
+      expect((await only()).summary, 'new summary');
+    });
   });
 }

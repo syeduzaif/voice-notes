@@ -263,8 +263,8 @@ later items assume earlier ones.
      text equal before and after).
   3. Delete is blocked with a message while a transcription or summary is
      running.
-  4. Deleting a recording removes the audio file, sets the note's audio path to
-     empty, keeps transcript, summary and tasks, and hides the player.
+  4. Deleting a recording removes the audio file, sets the note's `audioPath` to
+     null, keeps transcript, summary and tasks, and hides the player.
   5. Confirm dialog Cancel deletes nothing.
   6. Stray `.part` files are listed and can be removed.
 - **Privacy note:** Deletion is local and real (files removed, not hidden),

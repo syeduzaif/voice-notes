@@ -139,9 +139,20 @@ Future<void> _message(BuildContext context, String title, String body) {
   );
 }
 
-/// Encrypts every note and opens the share sheet so the file can be saved to
-/// Files, Drive, or sent to another phone.
-Future<void> exportBackup(BuildContext context, WidgetRef ref) async {
+enum BackupDestination { saveToFile, share }
+
+String _backupFileName() {
+  final day = DateTime.now().toIso8601String().substring(0, 10);
+  return 'voice-notes-$day.vnbackup';
+}
+
+/// Encrypts every note, then either saves the file where the user picks
+/// (Downloads, Drive, ...) or opens the share sheet.
+Future<void> exportBackup(
+  BuildContext context,
+  WidgetRef ref,
+  BackupDestination destination,
+) async {
   final passphrase = await askPassphrase(
     context,
     title: 'Encrypt backup',
@@ -153,18 +164,35 @@ Future<void> exportBackup(BuildContext context, WidgetRef ref) async {
   if (passphrase == null || !context.mounted) return;
   try {
     final sw = Stopwatch()..start();
-    final path = await _withProgress(context, 'Encrypting backup...', () async {
-      final bytes = await ref.read(backupServiceProvider).export(passphrase);
-      final dir = await getTemporaryDirectory();
-      final day = DateTime.now().toIso8601String().substring(0, 10);
-      final file = File(p.join(dir.path, 'voice-notes-$day.vnbackup'));
-      await file.writeAsBytes(bytes, flush: true);
-      return file.path;
-    });
-    logd('backup', 'exported in ${sw.elapsedMilliseconds}ms');
-    await SharePlus.instance.share(
-      ShareParams(files: [XFile(path)], text: 'Voice Notes backup'),
+    final bytes = await _withProgress(
+      context,
+      'Encrypting backup...',
+      () => ref.read(backupServiceProvider).export(passphrase),
     );
+    logd('backup', 'exported ${bytes.length}B in ${sw.elapsedMilliseconds}ms');
+    switch (destination) {
+      case BackupDestination.saveToFile:
+        final saved = await FilePicker.saveFile(
+          fileName: _backupFileName(),
+          bytes: bytes,
+          dialogTitle: 'Save backup',
+        );
+        logd('backup', saved == null ? 'save cancelled' : 'saved');
+        if (saved != null && context.mounted) {
+          await _message(
+            context,
+            'Backup saved',
+            'Keep your passphrase safe. Without it this file cannot be opened.',
+          );
+        }
+      case BackupDestination.share:
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, _backupFileName()));
+        await file.writeAsBytes(bytes, flush: true);
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path)], text: 'Voice Notes backup'),
+        );
+    }
   } catch (e, st) {
     loge('backup', 'export failed', e, st);
     if (context.mounted) {

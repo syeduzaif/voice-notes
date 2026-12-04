@@ -100,14 +100,20 @@ class NotesPage extends ConsumerWidget {
                 PopupMenuButton<String>(
                   tooltip: 'More',
                   onSelected: (v) {
-                    if (v == 'export') exportBackup(context, ref);
+                    if (v == 'export') {
+                      exportBackup(context, ref, BackupDestination.saveToFile);
+                    }
+                    if (v == 'share') {
+                      exportBackup(context, ref, BackupDestination.share);
+                    }
                     if (v == 'import') importBackup(context, ref);
                   },
                   itemBuilder: (_) => const [
                     PopupMenuItem(
                       value: 'export',
-                      child: Text('Export backup'),
+                      child: Text('Save backup to file'),
                     ),
+                    PopupMenuItem(value: 'share', child: Text('Share backup')),
                     PopupMenuItem(
                       value: 'import',
                       child: Text('Import backup'),

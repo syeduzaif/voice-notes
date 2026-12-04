@@ -1,13 +1,22 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/features/backup/backup_crypto.dart';
 import 'package:voice_notes_local/features/backup/backup_service.dart';
 import 'package:voice_notes_local/features/notes/data/notes_repository.dart';
+import 'package:voice_notes_local/features/settings/data/settings_repository.dart';
+import 'package:voice_notes_local/features/summarization/summarizer.dart';
+import 'package:voice_notes_local/features/transcription/spike_language.dart';
+import 'package:whisper_ggml/whisper_ggml.dart';
 
 const _fast = KdfParams(memoryKb: 64, iterations: 1);
 
 void main() {
+  group('settings and backups', settingsAndBackupTests);
+
   late AppDatabase a;
   late AppDatabase b;
   late NotesRepository repoA;
@@ -173,5 +182,63 @@ void main() {
 
     expect(summary.updated, 1);
     expect((await b.select(b.notes).get()).single.transcript, 'buy milk');
+  });
+}
+
+void settingsAndBackupTests() {
+  late AppDatabase a;
+  late AppDatabase b;
+
+  setUp(() {
+    a = AppDatabase.inMemory();
+    b = AppDatabase.inMemory();
+  });
+  tearDown(() async {
+    await a.close();
+    await b.close();
+  });
+
+  test('a backup does not contain any setting key or value', () async {
+    await NotesRepository(a).create(title: 'Groceries');
+    final settings = SettingsRepository(a);
+    await settings.setThemeMode(ThemeMode.dark);
+    await settings.setSummaryModel(SummaryModel.qwen05);
+    await settings.setLanguage(SpikeLanguage.urdu);
+    await settings.setWhisperModel(WhisperModel.small);
+
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    final plain = utf8.decode(await decryptBackup(file, 'pw-12345'));
+
+    expect(plain, contains('Groceries'));
+    for (final secret in [
+      SettingKey.themeMode,
+      SettingKey.summaryModel,
+      SettingKey.language,
+      SettingKey.whisperModel,
+      'dark',
+      'qwen05',
+      'urdu',
+      'small',
+      'app_settings',
+    ]) {
+      expect(plain, isNot(contains(secret)), reason: secret);
+    }
+  });
+
+  test('importing a backup leaves this phone settings alone', () async {
+    final id = await NotesRepository(a).create(title: 'From A');
+    await NotesRepository(a).updateTranscript(id, 'older backup text');
+    // The file has no settings at all, like every backup made before v4.
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+
+    await SettingsRepository(b).setThemeMode(ThemeMode.light);
+    await SettingsRepository(b).setLanguage(SpikeLanguage.english);
+    final summary = await BackupService(b).import(file, 'pw-12345');
+
+    expect(summary.added, 1);
+    final prefs = await SettingsRepository(b).load();
+    expect(prefs.themeMode, ThemeMode.light);
+    expect(prefs.language, SpikeLanguage.english);
+    expect(await b.select(b.appSettings).get(), hasLength(2));
   });
 }

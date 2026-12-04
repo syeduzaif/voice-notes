@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../summarization/summarization_controller.dart';
 import '../../summarization/summarizer.dart';
 import '../../transcription/transcription_controller.dart';
+import '../note_format.dart';
 import '../notes_providers.dart';
 import 'delete_note.dart';
 
@@ -56,7 +57,16 @@ class NoteDetailPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(note.createdAt.toIso8601String()),
+          Text(
+            noteTitle(
+              title: note.title,
+              summary: note.summary,
+              transcript: note.transcript,
+            ),
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(friendlyDate(note.createdAt, now: DateTime.now())),
           const SizedBox(height: 16),
           const _Heading('Transcript'),
           if (sttStatus == TranscriptionStatus.running)

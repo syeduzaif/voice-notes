@@ -8,6 +8,7 @@ import '../../transcription/benchmarks_page.dart';
 import '../../transcription/transcription_controller.dart';
 import '../../recording/recording_controller.dart';
 import '../../../core/db/app_database.dart';
+import '../note_format.dart';
 import '../notes_providers.dart';
 import 'delete_note.dart';
 import 'note_detail_page.dart';
@@ -139,9 +140,19 @@ class NotesPage extends ConsumerWidget {
                   final path = note.audioPath;
                   return ListTile(
                     title: Text(
-                      note.title.isEmpty ? 'Untitled note' : note.title,
+                      noteTitle(
+                        title: note.title,
+                        summary: note.summary,
+                        transcript: note.transcript,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: Text(_subtitle(note, jobs[note.id])),
+                    subtitle: Text(
+                      _subtitle(note, jobs[note.id]),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     onLongPress: () =>
                         confirmAndDeleteNote(context, ref, note.id),
                     onTap: () => Navigator.of(context).push(
@@ -183,7 +194,7 @@ String _subtitle(Note note, TranscriptionStatus? job) {
   if (job == TranscriptionStatus.failed) {
     return 'Transcription failed. Tap to retry.';
   }
-  if (note.summary.isNotEmpty) return note.summary;
-  if (note.transcript.isNotEmpty) return note.transcript;
-  return note.createdAt.toIso8601String();
+  final date = friendlyDate(note.createdAt, now: DateTime.now());
+  final text = note.summary.isNotEmpty ? note.summary : note.transcript;
+  return text.isEmpty ? date : '$date\n$text';
 }

@@ -1,0 +1,92 @@
+# Voice Notes: Privacy Policy
+
+**Effective date:** [DATE YOU PUBLISH]
+**Developer:** Syed Uzaif
+**Contact:** [CONTACT EMAIL]
+
+Voice Notes records your voice, turns it into text, and writes a short summary
+and task list. All of that happens **on your phone**. This policy explains what
+the app stores, what it sends over the internet (very little), and what you
+control.
+
+## The short version
+
+- Your recordings, transcripts, summaries and tasks stay on your phone.
+- The app has no account, no ads, no analytics and no crash reporting.
+- The only internet use is a one-time download of speech and language models.
+  No note content is sent in those requests.
+- I do not receive, see or store any of your data.
+
+## What the app stores on your phone
+
+| Data | Why | Where |
+|---|---|---|
+| Voice recordings | So you can play a note back and re-transcribe it | The app's private storage |
+| Transcripts, summaries, tasks and titles | The notes themselves, and search | A database in the app's private storage |
+| Speech and language model files | To transcribe and summarize on the device | The app's private storage |
+| Timing records (how long a transcription or summary took) | Shown on the Benchmarks screen so you can see how fast your phone is | The same database |
+
+Other apps cannot read this storage. Uninstalling the app, or clearing its
+storage in Android settings, deletes all of it.
+
+The app does not take part in Android's automatic cloud backup or device-to-device
+transfer, so your notes are not copied to your Google account behind your back.
+
+## Microphone
+
+The app asks for microphone permission so it can record. It records only while
+you have pressed **Record**, and it stops when you press **Stop**. Recordings are
+saved only on your phone.
+
+## What goes over the internet
+
+The first time you transcribe, the app downloads a speech model (Whisper). The
+first time you summarize, it asks you first and then downloads a language model
+(Qwen). These files come from **huggingface.co**.
+
+- The requests contain no recordings, transcripts, notes or personal details.
+- Like any website, Hugging Face can see the IP address that makes the request.
+  Their handling of that is described in the Hugging Face privacy policy.
+- After the models are on your phone, transcribing and summarizing work with no
+  internet connection.
+
+The app makes no other network requests.
+
+## Backups you choose to make
+
+**Export** creates a file that holds your notes, encrypted with a passphrase
+that you choose (AES-256-GCM, with the key derived from your passphrase using
+Argon2id). The passphrase is never stored or sent anywhere.
+
+- Without the passphrase, the file cannot be opened by you, by me, or by anyone
+  else. If you forget it, it cannot be recovered.
+- Recordings (audio) are not included in backups, only text.
+- You decide where the file goes (Files, Drive, another phone). Once you share
+  it, the place you choose handles the file under its own terms.
+
+**Import** reads a backup file you pick and merges it into your notes.
+
+## Sharing
+
+I do not sell, rent or share your data. I do not have it.
+
+## Deleting your data
+
+Uninstall the app, or open Android Settings, then Apps, then Voice Notes, then
+Storage, and choose **Clear storage**. This deletes recordings, notes, models
+and settings from the phone. Backup files you exported are separate files and
+stay where you saved them until you delete them.
+
+## Children
+
+The app is not directed to children under 13 and does not knowingly collect
+anything from anyone.
+
+## Changes to this policy
+
+If the app changes in a way that affects your privacy, I will update this page
+and the effective date before that version is released.
+
+## Contact
+
+Questions about this policy: [CONTACT EMAIL]

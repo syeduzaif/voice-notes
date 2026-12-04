@@ -3,7 +3,10 @@
     <!-- Only for the one-time Whisper model download; audio never leaves the device. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="voice_notes_local"
+        android:label="Voice Notes"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

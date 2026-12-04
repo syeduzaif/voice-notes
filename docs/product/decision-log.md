@@ -151,3 +151,91 @@ Decision:  Policy: the Sharing section keeps "I do not sell, rent or share your
            answers (sharing text by user action is not collection by us; the
            Data safety answer stays "verify" as before).
 Acceptance: Both docs updated in the same change.
+
+## D-009: v1.0 scope is eight features, privacy line unchanged   (2026-12-05, decided)
+Problem:   The backlog had many open items; the app must feel complete without
+           growing past what can be built and tested overnight.
+Options:   (a) ship the backlog as is; (b) a fixed set of eight ordered
+           features (`prd-v1.md`, "Build order"); (c) add cloud or reminders.
+Decision:  (b). Order: redesign, settings, first run, edit title, tick tasks,
+           error states, storage management, accuracy set.
+Why:       Visual foundation first because a designer specifies it and every
+           screen inherits it. Settings before first run because the model
+           choice needs a store. Reminders, sync and analytics break the
+           privacy line and are excluded (D-016).
+Acceptance: `prd-v1.md` lists each feature with testable criteria.
+Risks:     Eight features is ambitious; items 7 and 8 can slip without harming
+           the first-impression goal.
+
+## D-010: Dark mode follows the system; user override lives in settings   (2026-12-05, decided)
+Decision:  Feature 1 sets `ThemeMode.system`. Feature 2 adds System/Light/Dark.
+Why:       Zero-config default, no extra store needed in feature 1.
+Acceptance: Theme tests in features 1 and 2.
+Risks:     REVIEW: seed color. Theme is deepOrange but the icon preview is
+           teal (backlog). Default: keep the current theme seed until the owner
+           chooses; the designer may propose a palette, applied only through
+           `AppTheme` so it is one-line to change.
+
+## D-011: Default summary model is Better (1.5B); Quick (0.5B) is offered   (2026-12-05, decided)
+Problem:   First run must choose a default for a 470 MB vs 1.1 GB download.
+Options:   (a) default Quick; (b) default Better; (c) no default.
+Decision:  (b), preselected, with the size shown and a Skip option. Speech model
+           (about 78 MB) is always needed for transcription.
+Why:       README: 0.5B ignored the format and produced junk tasks; 1.5B was
+           faithful. The user sees the size before any download and nothing
+           starts without a tap. We give up: slower first setup on weak
+           connections.
+Acceptance: Feature 3 criteria 2 to 3.
+Risks:     Store listing wording stays accurate (it already names both sizes).
+           REVIEW: owner may prefer Quick as default for storage-limited phones.
+
+## D-012: Settings stored in a Drift table (schema v4), not shared_preferences   (2026-12-05, decided)
+Problem:   Preferences and the first-run flag need persistence.
+Options:   (a) add `shared_preferences`; (b) new `AppSettings` key/value table
+           in v4; (c) a JSON file.
+Decision:  (b), with a tested migration. Settings are not part of backups.
+Why:       No new dependency or APK growth, one store, and the migration is
+           additive. We give up: a small schema change that must keep the v3
+           upgrade test green. Preferences stay per phone on purpose.
+Acceptance: Feature 2 criteria 1 and 6.
+Risks:     Data safety rule 8 applies: bump, migration test, no row touched.
+
+## D-013: Task completion stored as a `[x] ` line prefix in `tasks`   (2026-12-05, decided)
+Problem:   Ticking tasks needs persistence; a column or table means more schema.
+Options:   (a) new table of tasks (v5, backup v2); (b) prefix marker in the
+           existing one-task-per-line text; (c) separate "done indexes" column.
+Decision:  (b).
+Why:       No migration, backups and FTS keep working, old backups import as
+           all open. We give up: a new summary clears ticks (stated in the
+           confirmation), and a literal task starting with "[x] " is ambiguous
+           (tested; the parser treats only a leading marker as done).
+Acceptance: Feature 5 criteria.
+Risks:     Privacy none. If tasks later need dates or reminders, move to a
+           table deliberately.
+
+## D-014: Deleting a recording keeps the text   (2026-12-05, decided)
+Decision:  Storage screen can remove a note's audio, set `audioPath` null, keep
+           transcript, summary and tasks, after a confirm naming the size.
+Why:       Audio is the largest per-note cost; users may want text only.
+           Audio is not in backups (README), so this changes nothing there.
+Acceptance: Feature 7 criterion 4.
+Risks:     Re-transcribing that note is no longer possible; the confirm says so.
+
+## D-015: Accuracy measured on synthetic transcripts, fuzzy match documented   (2026-12-05, decided)
+Decision:  Fixtures are written transcripts (no recordings, no personal data).
+           Scorer matches tasks case and punctuation insensitively; the
+           threshold is documented in the scorer. Real-model runs are manual on
+           the phone and pasted into the README as measured.
+Why:       CI cannot run llama; synthetic data keeps privacy clean.
+Acceptance: Feature 8 criteria. Risks: Synthetic text is easier than real
+           speech; the README must say so.
+
+## D-016: Excluded features and privacy-safe alternatives   (2026-12-05, decided)
+Decision:  Not built: task reminders (needs notification permission; REVIEW:
+           alternative is an in-app "open tasks" list only, Later), cloud
+           sync or backup (use the encrypted file export), crash reporting
+           (errors stay on screen), Wi-Fi-only downloads (needs a connectivity
+           permission; alternative is advice text), update checks (network),
+           analytics-based success measures (use hand-counted closed tests).
+Why:       Charter rule 5. Acceptance: no feature in `prd-v1.md` introduces a
+           permission or network call. Risks: Some users expect reminders.

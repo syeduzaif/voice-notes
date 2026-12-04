@@ -132,6 +132,7 @@ class NotesPage extends ConsumerWidget {
       bottomSheet: recording ? RecordingPanel(onStop: toggleRecording) : null,
       floatingActionButton: recording
           ? null
+          // Text scale 1.5 or more: compact icon-only FAB (design spec).
           : MediaQuery.textScalerOf(context).scale(14) >= 21
           ? FloatingActionButton(
               tooltip: 'Record',

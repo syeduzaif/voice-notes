@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_notes_local/core/db/app_database.dart';
+import 'package:voice_notes_local/core/theme/app_theme.dart';
+import 'package:voice_notes_local/features/recording/audio_services.dart';
+import 'package:voice_notes_local/features/recording/playback_controller.dart';
 import 'package:voice_notes_local/features/notes/data/notes_repository.dart';
 import 'package:voice_notes_local/features/notes/note_sharing.dart';
 import 'package:voice_notes_local/features/notes/notes_providers.dart';
@@ -30,6 +33,17 @@ class _FakeSummarizer implements Summarizer {
     );
   }
 
+  @override
+  Future<void> dispose() async {}
+}
+
+class _FakePlayer implements PlayerService {
+  @override
+  Future<void> play(String path) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Stream<void> get onComplete => const Stream.empty();
   @override
   Future<void> dispose() async {}
 }
@@ -251,6 +265,143 @@ void main() {
 
     expect(clipboard, contains('Transcript\nbuy mlik tomorrow morning please'));
     expect(find.text('Copied'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  Future<void> openWith(
+    WidgetTester tester, {
+    String transcript = '',
+    String summary = '',
+    List<String> tasks = const [],
+    ThemeData? theme,
+    double textScale = 1,
+    String? audio,
+  }) async {
+    await tester.runAsync(() async {
+      noteId = await repo.create(audioPath: audio);
+      if (transcript.isNotEmpty) {
+        await repo.updateTranscript(noteId, transcript);
+      }
+      if (summary.isNotEmpty) await repo.saveSummary(noteId, summary, tasks);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          summarizerProvider.overrideWithValue(summarizer),
+          playerServiceProvider.overrideWithValue(_FakePlayer()),
+        ],
+        child: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: MaterialApp(
+            theme: theme ?? AppTheme.light,
+            home: NoteDetailPage(noteId: noteId),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('summary comes first, then tasks, then the transcript', (
+    tester,
+  ) async {
+    await openWith(
+      tester,
+      transcript: 'buy milk and call the bank tomorrow morning',
+      summary: 'Errands.',
+      tasks: ['Buy milk', 'Call the bank'],
+    );
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Summary'), lessThan(top('Tasks')));
+    expect(top('Tasks'), lessThan(top('Transcript')));
+    expect(find.text('\u2022 Buy milk'), findsOneWidget);
+    expect(find.text('Summarized on this device'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a note with only a transcript offers to summarize', (
+    tester,
+  ) async {
+    await openWith(tester, transcript: 'just some words that were spoken');
+    expect(find.text('No summary yet.'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Summarize'), findsOneWidget);
+    expect(find.text('Tasks'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('a note with no transcript and audio offers to transcribe', (
+    tester,
+  ) async {
+    await openWith(tester, audio: '/tmp/a.wav');
+    expect(find.text('No transcript yet.'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Transcribe'), findsOneWidget);
+    expect(find.byTooltip('Play'), findsOneWidget);
+    expect(find.byTooltip('Edit transcript'), findsNothing);
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Stop'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('Urdu text is right-to-left with an Experimental badge', (
+    tester,
+  ) async {
+    const urdu = 'کل دودھ خریدنا ہے';
+    await openWith(tester, transcript: urdu);
+    final field = tester.widget<SelectableText>(find.byType(SelectableText));
+    expect(field.textDirection, TextDirection.rtl);
+    expect(field.textAlign, TextAlign.start);
+    expect(find.text('Experimental'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('English text has no Experimental badge', (tester) async {
+    await openWith(tester, transcript: 'plain english transcript text');
+    expect(find.text('Experimental'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('200% text scale does not overflow', (tester) async {
+    await openWith(
+      tester,
+      transcript: List.filled(40, 'word').join(' '),
+      summary: 'A summary that is long enough to wrap onto several lines.',
+      tasks: ['A very long task that wraps ${'again ' * 20}'],
+      audio: '/tmp/a.wav',
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('dark theme smoke test', (tester) async {
+    await openWith(
+      tester,
+      transcript: 'dark mode transcript text goes here',
+      summary: 'Dark summary.',
+      tasks: ['Dark task'],
+      theme: AppTheme.dark,
+    );
+    expect(find.text('Dark summary.'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.byType(Scaffold))).colorScheme.brightness,
+      Brightness.dark,
+    );
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('icon buttons have tooltips', (tester) async {
+    await openWith(
+      tester,
+      transcript: 'something said here',
+      audio: '/tmp/a.wav',
+    );
+    for (final b in tester.widgetList<IconButton>(find.byType(IconButton))) {
+      expect(b.tooltip, isNotEmpty);
+    }
+    expect(find.byTooltip('Summary quality'), findsOneWidget);
     await unmount(tester);
   });
 }

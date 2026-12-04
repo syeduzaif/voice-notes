@@ -59,3 +59,53 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
   Stop button; level meter shows only if the recorder exposes amplitude.
 - REVIEW: search field moves from the app bar into the list body; model and
   language menus leave the list app bar (to Settings in feature 2).
+
+### [flutter-developer] Feature 1: Visual redesign foundation (AppTheme, notes list, note screen)
+- What: `lib/core/theme/app_theme.dart` (teal/cream light and dark `ColorScheme`
+  copied from the design system, `appTextTheme`, `AppSpace/AppRadius/AppMotion`,
+  `AppTheme.light/dark` with component themes). `lib/app.dart` now sets `theme`,
+  `darkTheme`, `themeMode: ThemeMode.system` (old deepOrange seed gone).
+  Shared widgets in `lib/core/widgets/`: `EmptyState`, `ErrorCard`, `OnDeviceCue`.
+  `lib/core/text_direction.dart` (`contentDirection`, `hasArabicScript`) for Urdu.
+  Notes list rebuilt: search field in the list body (stadium, clear icon), card
+  rows (title, friendly date, 2-line preview or transcribing/failed status),
+  `empty-notes` and `empty-search` states, load error card, "All notes stay on
+  this device" footer, 640 dp max width, compact FAB at text scale >= 1.5,
+  semantics "Delete note" action. Recording is a bottom panel
+  (`lib/features/recording/ui/recording_panel.dart`: red dot, timer, red Stop).
+  Note screen rebuilt: Summary, Tasks, Transcript cards, audio bar with play,
+  stale banner (tertiary), `ErrorCard` for failed summary and transcription,
+  Experimental badge for Arabic-script transcripts, RTL-aware text.
+- Why: PRD feature 1, `docs/design/*`. Manager decisions followed: teal system,
+  model/language menus kept in the list app bar plus an overflow (benchmarks,
+  backup) until feature 2; no capability removed; Settings About wording not
+  needed yet; theme tokens only in `lib/core/theme/`; dark follows system.
+- Tests: 157 existing plus 75 new = 232, all green. New: theme contrast (both
+  schemes, 4.5:1 pairs and 3:1 outline), theme/text tokens, `contentDirection`,
+  recording panel, notes page (empty, items, search in body, empty-search,
+  long query, long and Urdu titles at 200%, tooltips, recording flow, dark smoke,
+  system brightness), note screen (order, states, Urdu, 200%, dark).
+  Existing tests changed (note_detail_page_test only): the stale-banner
+  "Summarize again" is now a `FilledButton.tonal` (finder type changed from
+  TextButton); one `pumpAndSettle` became `pump` because the summarizing spinner
+  animates. No assertion weakened.
+- Checks: `dart format --output=none --set-exit-if-changed .`, `flutter analyze`,
+  `flutter test --timeout 60s` all pass.
+- Skills used: flutter-patterns, engineering:testing-strategy, simplify (inline
+  review of own diff, no sub-agents; found nothing worth changing beyond a
+  comment). code-review: own read-through only.
+- REVIEW: level meter is a static row of low bars; the recorder exposes no
+  amplitude and no dependency was added.
+- REVIEW: Android discourages accessibility announce events, so "Recording
+  started" is a live-region label on the panel, and no "stopped" announcement.
+- REVIEW: Tasks on the note screen are still bullet text (checkboxes are feature
+  5); rename pencil, "Type it yourself" and discard/summary dialogs restyle are
+  later features. The tonal "Summarize" button hides while the stale banner shows
+  its own "Summarize again".
+- REVIEW: `searchOpenProvider` is now unused by the UI but kept because
+  `notes_providers_test.dart` covers it; remove with its test when convenient.
+- REVIEW: when editing starts, the page scrolls the transcript card into view
+  (the card sits below summary and tasks).
+- BLOCKED (device only): TalkBack, real 200% font, Urdu font fallback, status-bar
+  icon colors and the recording panel on hardware were not checked; mockups in the
+  browser pane were not compared pixel by pixel.

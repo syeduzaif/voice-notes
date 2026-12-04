@@ -240,9 +240,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 const SizedBox(height: AppSpace.md),
                 _SectionCard(
                   heading: 'Summary',
-                  trailing: const OnDeviceCue(
-                    text: 'Summarized on this device',
-                  ),
+                  badge: const OnDeviceCue(text: 'Summarized on this device'),
                   child: _summaryBody(note, tasks, sumStatus, summarizing),
                 ),
                 if (tasks.isNotEmpty) ...[
@@ -685,11 +683,10 @@ class _SectionCard extends StatelessWidget {
                         ),
                       ),
                       ?badge,
-                      if (trailing is OnDeviceCue) trailing!,
                     ],
                   ),
                 ),
-                if (trailing != null && trailing is! OnDeviceCue) trailing!,
+                ?trailing,
               ],
             ),
             const SizedBox(height: AppSpace.xs),

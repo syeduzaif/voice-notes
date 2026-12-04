@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Benchmarks - Voice Notes mockups</title><style>
+:root{--pg:#FFF8EE;--pgfg:#1F1B15;--pgmut:#4B4538}
+@media (prefers-color-scheme:dark){:root{--pg:#101615;--pgfg:#E8E2D4;--pgmut:#C3BDAE}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pgfg);font:15px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:16px;margin:0 0 8px;color:var(--pgmut);font-weight:600}
+a{color:inherit} .nav{margin:0 0 16px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:32px;margin:16px 0 40px}
+.cap{font-size:13px;color:var(--pgmut);margin:0 0 8px;max-width:360px}
+.phone.light{--primary:#0E5A5E;--onPrimary:#FFF3E0;--primaryContainer:#CFE8E5;--onPrimaryContainer:#00292C;--secondary:#456562;--onSecondary:#FFF8EE;--secondaryContainer:#D9E6DF;--onSecondaryContainer:#0A2523;--tertiary:#8A4B0F;--onTertiary:#FFF8EE;--tertiaryContainer:#FFDCB8;--onTertiaryContainer:#2D1500;--error:#B3261E;--onError:#FFFFFF;--errorContainer:#F9DEDC;--onErrorContainer:#410E0B;--surface:#FFF8EE;--onSurface:#1F1B15;--onSurfaceVariant:#4B4538;--surfaceContainerLowest:#FFFCF7;--surfaceContainerLow:#FBF2E3;--surfaceContainer:#F6EDDC;--surfaceContainerHigh:#F0E7D5;--surfaceContainerHighest:#EAE1CE;--outline:#766F5F;--outlineVariant:#D1C9B5;--inverseSurface:#33302A;--onInverseSurface:#F7EFE2;--inversePrimary:#8FD0D2} .phone.dark{--primary:#85CFD1;--onPrimary:#00373A;--primaryContainer:#0E5A5E;--onPrimaryContainer:#CFF1F1;--secondary:#A9CCC8;--onSecondary:#0F3532;--secondaryContainer:#2B4B48;--onSecondaryContainer:#C5E8E4;--tertiary:#F2BA83;--onTertiary:#4A2800;--tertiaryContainer:#6A3A05;--onTertiaryContainer:#FFDCB8;--error:#F2B8B5;--onError:#601410;--errorContainer:#8C1D18;--onErrorContainer:#F9DEDC;--surface:#101615;--onSurface:#E8E2D4;--onSurfaceVariant:#C3BDAE;--surfaceContainerLowest:#0B1110;--surfaceContainerLow:#161D1C;--surfaceContainer:#1A2221;--surfaceContainerHigh:#242C2B;--surfaceContainerHighest:#2E3636;--outline:#8D9089;--outlineVariant:#3F4845;--inverseSurface:#E8E2D4;--onInverseSurface:#2B2A25;--inversePrimary:#0E5A5E}
+.phone{width:360px;min-height:640px;border-radius:28px;background:var(--surface);color:var(--onSurface);border:1px solid #8886;overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:15px;line-height:22px}
+.phone *{min-width:0}
+.status{height:24px;display:flex;justify-content:space-between;padding:6px 20px 0;font-size:12px;color:var(--onSurfaceVariant)}
+.bar{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 16px;min-height:56px}
+.bar h3{flex:1;margin:0;font-size:22px;line-height:28px;font-weight:600}
+.ib{width:48px;height:48px;display:grid;place-items:center;border-radius:24px;color:var(--onSurfaceVariant);font-size:20px}
+.body{flex:1;padding:8px 16px 96px;display:flex;flex-direction:column;gap:8px;position:relative}
+.search{background:var(--surfaceContainerHigh);border-radius:28px;height:48px;display:flex;align-items:center;padding:0 16px;gap:12px;color:var(--onSurfaceVariant);margin-bottom:4px}
+.search .t{color:var(--onSurface)}
+.card{background:var(--surfaceContainerLow);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.card.line{background:var(--surfaceContainerLowest);border:1px solid var(--outlineVariant)}
+.note{flex-direction:row;align-items:center;gap:8px} .note .tx{flex:1;display:flex;flex-direction:column}
+.ttl{font-weight:600;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm{font-size:13px;line-height:18px;color:var(--onSurfaceVariant)}
+.prev{font-size:15px;line-height:22px;color:var(--onSurfaceVariant);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fab{position:absolute;right:16px;bottom:16px;height:56px;border-radius:16px;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;gap:8px;padding:0 20px;font-weight:600;font-size:14px;box-shadow:0 3px 8px #0004}
+.btn{height:48px;border-radius:24px;display:inline-flex;align-items:center;justify-content:center;padding:0 24px;font-weight:600;font-size:14px;gap:8px}
+.btn.f{background:var(--primary);color:var(--onPrimary)} .btn.t{background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.btn.o{border:1px solid var(--outline);color:var(--primary)} .btn.x{color:var(--primary)} .btn.d{background:var(--error);color:var(--onError)}
+.btn.full{width:100%;height:56px;border-radius:28px} .btn.dis{background:color-mix(in srgb,var(--onSurface) 12%,transparent);color:color-mix(in srgb,var(--onSurface) 38%,transparent)}
+.cue{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.5px;color:var(--onSurfaceVariant)}
+.cue i{color:var(--primary);font-style:normal;font-size:16px}
+.h1{font-size:24px;line-height:32px;font-weight:600;margin:0} .h2{font-size:22px;line-height:28px;font-weight:600;margin:0}
+.big{font-size:17px;line-height:26px}
+.head{font-size:14px;line-height:20px;font-weight:600;color:var(--onSurfaceVariant);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px}
+.empty p{margin:0;max-width:280px;color:var(--onSurfaceVariant)}
+.circ{width:64px;height:64px;border-radius:32px;background:var(--primaryContainer);color:var(--onPrimaryContainer);display:grid;place-items:center;font-size:28px}
+.task{display:flex;align-items:center;gap:4px;min-height:48px}
+.cb{width:48px;height:48px;display:grid;place-items:center} .cb b{width:18px;height:18px;border:2px solid var(--outline);border-radius:2px;display:block}
+.cb b.on{background:var(--primary);border-color:var(--primary);position:relative} .cb b.on:after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid var(--onPrimary);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.done{text-decoration:line-through;color:var(--onSurfaceVariant)}
+.prog{height:8px;border-radius:4px;background:var(--surfaceContainerHighest);overflow:hidden} .prog b{display:block;height:100%;background:var(--primary)}
+.prog.err b{background:var(--error)}
+.err{background:var(--errorContainer);color:var(--onErrorContainer);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.err .tt{font-weight:600;font-size:14px;line-height:20px} .err .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px} .err .btn{color:var(--onErrorContainer);height:40px;padding:0 12px;border:1px solid color-mix(in srgb,var(--onErrorContainer) 50%,transparent)}
+.warn{background:var(--tertiaryContainer);color:var(--onTertiaryContainer);border-radius:12px;padding:12px;font-size:14px;line-height:20px}
+.badge{background:var(--tertiaryContainer);color:var(--onTertiaryContainer);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:600}
+.badge.s{background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.opt{border:1px solid var(--outlineVariant);border-radius:16px;padding:16px;display:flex;gap:12px;align-items:flex-start}
+.opt.sel{background:var(--primaryContainer);color:var(--onPrimaryContainer);border:2px solid var(--primary);padding:15px}
+.rad{width:20px;height:20px;border:2px solid var(--outline);border-radius:10px;flex:none;margin-top:2px} .sel .rad{border-color:var(--primary);background:radial-gradient(var(--primary) 45%,transparent 50%)}
+.scrim{position:absolute;inset:0;background:#0007}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surfaceContainerLow);border-radius:28px 28px 0 0;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--outline);align-self:center;margin-bottom:8px}
+.dlg{position:absolute;left:24px;right:24px;top:30%;background:var(--surfaceContainerHigh);border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px}
+.seg{display:flex;border:1px solid var(--outline);border-radius:20px;overflow:hidden} .seg span{flex:1;text-align:center;height:48px;display:grid;place-items:center;font-size:14px;font-weight:600;border-left:1px solid var(--outline)} .seg span:first-child{border:0} .seg .on{background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.grp{font-size:14px;font-weight:600;color:var(--primary);padding:16px 0 4px}
+.li{display:flex;align-items:center;gap:12px;min-height:56px} .li .tx{flex:1;display:flex;flex-direction:column} .li .v{color:var(--onSurfaceVariant);font-size:14px}
+.div{height:1px;background:var(--outlineVariant);margin:8px 0}
+.snack{position:absolute;left:16px;right:16px;bottom:88px;background:var(--inverseSurface);color:var(--onInverseSurface);border-radius:12px;padding:14px 16px;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.snack b{color:var(--inversePrimary)}
+.panel{position:absolute;left:0;right:0;bottom:0;background:var(--surfaceContainerHigh);border-radius:28px 28px 0 0;padding:20px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:0 -2px 10px #0003}
+.dot{width:10px;height:10px;border-radius:5px;background:var(--error);display:inline-block}
+.timer{font-size:48px;line-height:56px;font-weight:300;font-variant-numeric:tabular-nums}
+.meter{display:flex;gap:4px;align-items:center;height:36px} .meter i{width:4px;border-radius:2px;background:var(--primary);display:block}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}
+.rtl{direction:rtl;text-align:start;line-height:1.8}
+a:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><p class="nav"><a href="index.html">All mockups</a></p><h1>Benchmarks</h1><p class="cap" style="max-width:640px">Existing screen restyled; measurements only. Static mockup, sample text only. Light left, dark right (or dark follows your system on this page background).</p><h2>With runs</h2><div class="row"><div><p class="cap">Light</p><div class="phone light"><div class="status"><span>9:41</span><span>on-device</span></div><div class="bar"><span class=ib>&#8592;</span><h3>Benchmarks</h3></div><div class="body" style="gap:8px"><span class="sm" style="font-size:15px;line-height:22px">How fast this phone transcribes and summarizes. A real-time factor below 1.0 means faster than the recording.</span><div class="card"><span class="ttl">small.en: 0.42x</span><span class="sm">Transcribe: audio 12.3 s, took 5.2 s</span></div><div class="card"><span class="ttl">base.en: 0.21x</span><span class="sm">Transcribe: audio 12.3 s, took 2.6 s</span></div><div class="card"><span class="ttl">Better: 8.2 s</span><span class="sm">Summarize: 640 characters in, 180 out</span></div><span class="sm">Sample numbers for this mockup only.</span></div></div></div><div><p class="cap">Dark</p><div class="phone dark"><div class="status"><span>9:41</span><span>on-device</span></div><div class="bar"><span class=ib>&#8592;</span><h3>Benchmarks</h3></div><div class="body" style="gap:8px"><span class="sm" style="font-size:15px;line-height:22px">How fast this phone transcribes and summarizes. A real-time factor below 1.0 means faster than the recording.</span><div class="card"><span class="ttl">small.en: 0.42x</span><span class="sm">Transcribe: audio 12.3 s, took 5.2 s</span></div><div class="card"><span class="ttl">base.en: 0.21x</span><span class="sm">Transcribe: audio 12.3 s, took 2.6 s</span></div><div class="card"><span class="ttl">Better: 8.2 s</span><span class="sm">Summarize: 640 characters in, 180 out</span></div><span class="sm">Sample numbers for this mockup only.</span></div></div></div></div><h2>Empty</h2><div class="row"><div><p class="cap">Light</p><div class="phone light"><div class="status"><span>9:41</span><span>on-device</span></div><div class="bar"><span class=ib>&#8592;</span><h3>Benchmarks</h3></div><div class="body"><div class="empty"><span class="circ">&#9719;</span><p class="h2" style="color:var(--onSurface)">No runs yet</p><p>Record a note and its timings appear here.</p></div></div></div></div><div><p class="cap">Dark</p><div class="phone dark"><div class="status"><span>9:41</span><span>on-device</span></div><div class="bar"><span class=ib>&#8592;</span><h3>Benchmarks</h3></div><div class="body"><div class="empty"><span class="circ">&#9719;</span><p class="h2" style="color:var(--onSurface)">No runs yet</p><p>Record a note and its timings appear here.</p></div></div></div></div></div></body></html>

@@ -94,11 +94,6 @@ Screenshots worth taking (use harmless sample text, not private notes):
 
 Blockers (fix before submitting):
 
-- [ ] **No way to delete a note in the app.** `softDelete` exists in the
-      repository but no screen calls it. A notes app needs delete. Decide
-      whether a deleted note should be erased outright (better for a privacy
-      app) or kept as a tombstone for backup merging; right now a "deleted"
-      note keeps its full text in the database and in backups.
 - [ ] Replace the default Flutter launcher icon.
 - [ ] Hosted privacy policy URL (see below).
 - [ ] Fill in the contact email and publish date in the policy.
@@ -106,6 +101,9 @@ Blockers (fix before submitting):
 Done:
 
 - [x] Release signing with an upload key (kept outside the repo; **back it up**).
+- [x] Delete a note (trash icon, or long-press in the list). It erases the
+      text and the recording, not just hides them, and a backup made afterwards
+      holds none of that text.
 - [x] App label is "Voice Notes".
 - [x] Android cloud backup and device transfer disabled, so the "nothing leaves
       the device" statement in the policy is true.

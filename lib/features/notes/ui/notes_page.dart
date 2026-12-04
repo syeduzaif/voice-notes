@@ -9,6 +9,7 @@ import '../../transcription/transcription_controller.dart';
 import '../../recording/recording_controller.dart';
 import '../../../core/db/app_database.dart';
 import '../notes_providers.dart';
+import 'delete_note.dart';
 import 'note_detail_page.dart';
 
 class NotesPage extends ConsumerWidget {
@@ -141,6 +142,8 @@ class NotesPage extends ConsumerWidget {
                       note.title.isEmpty ? 'Untitled note' : note.title,
                     ),
                     subtitle: Text(_subtitle(note, jobs[note.id])),
+                    onLongPress: () =>
+                        confirmAndDeleteNote(context, ref, note.id),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => NoteDetailPage(noteId: note.id),

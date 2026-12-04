@@ -3,7 +3,11 @@ import 'package:drift/drift.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/sync_id.dart';
 
-/// Local-first access to notes. All reads hide soft-deleted rows.
+/// Local-first access to notes. All reads hide deleted rows.
+///
+/// A deleted note is erased, not just hidden: its text is blanked and its audio
+/// path cleared. Only an empty tombstone (id, sync id, timestamps) stays, so a
+/// later backup merge knows the note was deleted instead of bringing it back.
 class NotesRepository {
   NotesRepository(this._db, {DateTime Function()? clock})
     : _now = clock ?? DateTime.now;
@@ -33,17 +37,47 @@ class NotesRepository {
         );
   }
 
+  /// Writes to a deleted note are ignored, so a transcription or summary that
+  /// finishes after the user deleted the note cannot bring its text back.
   Future<void> updateTranscript(int id, String transcript) {
-    return (_db.update(_db.notes)..where((t) => t.id.equals(id))).write(
+    return (_db.update(
+      _db.notes,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(
       NotesCompanion(transcript: Value(transcript), updatedAt: Value(_now())),
     );
   }
 
-  Future<void> softDelete(int id) {
-    final now = _now();
-    return (_db.update(_db.notes)..where((t) => t.id.equals(id))).write(
-      NotesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
-    );
+  /// Erases the note's text and recording reference and removes its timing
+  /// records, leaving an empty tombstone. Returns the audio path the note had
+  /// so the caller can delete the file, or null if there was none (or the note
+  /// does not exist or was already deleted).
+  Future<String?> deleteNote(int id) {
+    return _db.transaction(() async {
+      final note =
+          await (_db.select(_db.notes)
+                ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+              .getSingleOrNull();
+      if (note == null) return null;
+      final now = _now();
+      await (_db.update(_db.notes)..where((t) => t.id.equals(id))).write(
+        NotesCompanion(
+          title: const Value(''),
+          transcript: const Value(''),
+          summary: const Value(''),
+          tasks: const Value(''),
+          audioPath: const Value(null),
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+        ),
+      );
+      await (_db.delete(
+        _db.transcriptionRuns,
+      )..where((t) => t.noteId.equals(id))).go();
+      await (_db.delete(
+        _db.summaryRuns,
+      )..where((t) => t.noteId.equals(id))).go();
+      return note.audioPath;
+    });
   }
 
   Future<void> addRun({
@@ -72,12 +106,15 @@ class NotesRepository {
   }
 
   Stream<Note?> watchOne(int id) {
-    final q = _db.select(_db.notes)..where((t) => t.id.equals(id));
+    final q = _db.select(_db.notes)
+      ..where((t) => t.id.equals(id) & t.deletedAt.isNull());
     return q.watchSingleOrNull();
   }
 
   Future<void> saveSummary(int id, String summary, List<String> tasks) {
-    return (_db.update(_db.notes)..where((t) => t.id.equals(id))).write(
+    return (_db.update(
+      _db.notes,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(
       NotesCompanion(
         summary: Value(summary),
         tasks: Value(tasks.join('\n')),

@@ -98,13 +98,46 @@ void main() {
 
   test('deleted notes stay deleted after restore', () async {
     final id = await repoA.create(title: 'gone');
-    await repoA.softDelete(id);
+    await repoA.deleteNote(id);
     final file = await BackupService(a).export('pw-12345', params: _fast);
 
     await BackupService(b).import(file, 'pw-12345');
 
     expect(await repoB.watchAll().first, isEmpty);
     expect(await b.select(b.notes).get(), hasLength(1));
+  });
+
+  test(
+    'a backup made after deleting holds no text of the deleted note',
+    () async {
+      final id = await repoA.create(title: 'Private title');
+      await repoA.updateTranscript(id, 'private transcript words');
+      await repoA.saveSummary(id, 'private summary', ['private task']);
+      await repoA.deleteNote(id);
+
+      final notes = await BackupService(a).snapshot();
+
+      expect(notes, hasLength(1));
+      final n = notes.single;
+      expect(n.isDeleted, isTrue);
+      expect([n.title, n.transcript, n.summary, n.tasks], everyElement(''));
+    },
+  );
+
+  test('deleting after a backup removes the note on the other phone', () async {
+    final id = await repoA.create(title: 'shared');
+    await repoA.updateTranscript(id, 'remember the invoice');
+    final first = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(first, 'pw-12345');
+    expect(await repoB.watchAll().first, hasLength(1));
+
+    await repoA.deleteNote(id);
+    final second = await BackupService(a).export('pw-12345', params: _fast);
+    final summary = await BackupService(b).import(second, 'pw-12345');
+
+    expect(summary.updated, 1);
+    expect(await repoB.watchAll().first, isEmpty);
+    expect((await b.select(b.notes).get()).single.transcript, '');
   });
 
   test('imported notes are searchable', () async {

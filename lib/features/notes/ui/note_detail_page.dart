@@ -5,6 +5,7 @@ import '../../summarization/summarization_controller.dart';
 import '../../summarization/summarizer.dart';
 import '../../transcription/transcription_controller.dart';
 import '../notes_providers.dart';
+import 'delete_note.dart';
 
 class NoteDetailPage extends ConsumerWidget {
   const NoteDetailPage({required this.noteId, super.key});
@@ -29,6 +30,14 @@ class NoteDetailPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Note'),
         actions: [
+          IconButton(
+            tooltip: 'Delete note',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () async {
+              final deleted = await confirmAndDeleteNote(context, ref, noteId);
+              if (deleted && context.mounted) Navigator.of(context).pop();
+            },
+          ),
           PopupMenuButton<SummaryModel>(
             tooltip: 'Summary model',
             icon: const Icon(Icons.auto_awesome),

@@ -72,8 +72,10 @@ I do not sell, rent or share your data. I do not have it.
 
 ## Deleting your data
 
-Uninstall the app, or open Android Settings, then Apps, then Voice Notes, then
-Storage, and choose **Clear storage**. This deletes recordings, notes, models
+To delete one note, open it and tap the trash icon, or long-press it in the
+list. The text and the recording are erased from your phone. To delete
+everything, uninstall the app, or open Android Settings, then Apps, then Voice
+Notes, then Storage, and choose **Clear storage**. This deletes recordings, notes, models
 and settings from the phone. Backup files you exported are separate files and
 stay where you saved them until you delete them.
 

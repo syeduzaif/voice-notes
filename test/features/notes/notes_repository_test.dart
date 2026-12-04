@@ -25,11 +25,117 @@ void main() {
     expect(notes.map((n) => n.title), ['second', 'first']);
   });
 
-  test('soft-deleted notes are hidden but kept in the table', () async {
-    final id = await repo.create(title: 'gone');
-    await repo.softDelete(id);
-    expect(await repo.watchAll().first, isEmpty);
-    expect(await db.select(db.notes).get(), hasLength(1));
+  group('deleting a note', () {
+    Future<int> noteWithEverything() async {
+      final id = await repo.create(title: 'Secret plan', audioPath: '/a/x.wav');
+      await repo.updateTranscript(id, 'buy the passport tomorrow');
+      await repo.saveSummary(id, 'Passport errand', ['Buy passport']);
+      await repo.addRun(
+        noteId: id,
+        model: 'tiny',
+        audio: const Duration(seconds: 5),
+        elapsed: const Duration(seconds: 1),
+      );
+      await repo.addSummaryRun(
+        noteId: id,
+        model: 'qwen',
+        inputChars: 10,
+        outputChars: 5,
+        elapsed: const Duration(seconds: 2),
+      );
+      return id;
+    }
+
+    test('hides the note from the list', () async {
+      final id = await noteWithEverything();
+      await repo.deleteNote(id);
+      expect(await repo.watchAll().first, isEmpty);
+      expect(await repo.watchOne(id).first, isNull);
+    });
+
+    test(
+      'erases the text and recording reference, not just hides it',
+      () async {
+        final id = await noteWithEverything();
+        await repo.deleteNote(id);
+
+        final row = (await db.select(db.notes).get()).single;
+        expect(row.title, '');
+        expect(row.transcript, '');
+        expect(row.summary, '');
+        expect(row.tasks, '');
+        expect(row.audioPath, isNull);
+        expect(row.deletedAt, isNotNull);
+      },
+    );
+
+    test('keeps an empty tombstone with its sync id', () async {
+      final id = await noteWithEverything();
+      final before = (await db.select(db.notes).get()).single.syncId;
+      await repo.deleteNote(id);
+      final row = (await db.select(db.notes).get()).single;
+      expect(row.syncId, before);
+      expect(row.updatedAt, row.deletedAt);
+    });
+
+    test('returns the audio path so the file can be removed', () async {
+      final id = await noteWithEverything();
+      expect(await repo.deleteNote(id), '/a/x.wav');
+    });
+
+    test('returns null for a note with no recording', () async {
+      final id = await repo.create(title: 'typed');
+      expect(await repo.deleteNote(id), isNull);
+    });
+
+    test('returns null for a missing or already deleted note', () async {
+      final id = await noteWithEverything();
+      expect(await repo.deleteNote(999), isNull);
+      await repo.deleteNote(id);
+      expect(await repo.deleteNote(id), isNull);
+    });
+
+    test('removes its timing records', () async {
+      final id = await noteWithEverything();
+      await repo.deleteNote(id);
+      expect(await db.select(db.transcriptionRuns).get(), isEmpty);
+      expect(await db.select(db.summaryRuns).get(), isEmpty);
+    });
+
+    test('leaves other notes alone', () async {
+      final keep = await repo.create(title: 'Keep me', audioPath: '/a/k.wav');
+      final id = await noteWithEverything();
+      await repo.deleteNote(id);
+      final left = await repo.watchAll().first;
+      expect(left.single.id, keep);
+      expect(left.single.audioPath, '/a/k.wav');
+    });
+
+    test('removes the text from the search index', () async {
+      final id = await noteWithEverything();
+      expect(await repo.search('passport').first, hasLength(1));
+      await repo.deleteNote(id);
+      expect(await repo.search('passport').first, isEmpty);
+      final raw = await db
+          .customSelect(
+            "SELECT count(*) AS c FROM notes_fts WHERE notes_fts MATCH 'passport'",
+          )
+          .getSingle();
+      expect(raw.read<int>('c'), 0, reason: 'also gone from the index itself');
+    });
+
+    test('a late transcript or summary cannot bring the text back', () async {
+      final id = await noteWithEverything();
+      await repo.deleteNote(id);
+
+      await repo.updateTranscript(id, 'late transcript');
+      await repo.saveSummary(id, 'late summary', ['late task']);
+
+      final row = (await db.select(db.notes).get()).single;
+      expect(row.transcript, '');
+      expect(row.summary, '');
+      expect(row.tasks, '');
+    });
   });
 
   test('updating the transcript bumps updatedAt', () async {

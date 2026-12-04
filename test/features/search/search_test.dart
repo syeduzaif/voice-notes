@@ -48,7 +48,7 @@ void main() {
 
   test('soft-deleted notes are not found', () async {
     final id = await note('secret dentist plan');
-    await repo.softDelete(id);
+    await repo.deleteNote(id);
     expect(await repo.search('dentist').first, isEmpty);
   });
 

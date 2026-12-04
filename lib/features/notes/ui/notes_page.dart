@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:whisper_ggml/whisper_ggml.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/text_direction.dart';
@@ -9,11 +8,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_card.dart';
 import '../../../core/widgets/on_device_cue.dart';
-import '../../backup/backup_actions.dart';
 import '../../recording/playback_controller.dart';
 import '../../recording/recording_controller.dart';
 import '../../recording/ui/recording_panel.dart';
-import '../../transcription/benchmarks_page.dart';
+import '../../settings/ui/settings_page.dart';
 import '../../transcription/transcription_controller.dart';
 import '../note_format.dart';
 import '../notes_providers.dart';
@@ -46,59 +44,16 @@ class NotesPage extends ConsumerWidget {
     void toggleRecording() =>
         ref.read(recordingControllerProvider.notifier).toggle();
 
-    // Until Settings exists (feature 2) the model and language menus and the
-    // backup and benchmark entries stay reachable from the app bar.
     return Scaffold(
       appBar: AppBar(
         title: const Text('Voice Notes'),
         actions: [
-          PopupMenuButton<WhisperModel>(
-            tooltip: 'Whisper model',
-            icon: const Icon(Icons.memory),
-            initialValue: ref.watch(selectedModelProvider),
-            onSelected: ref.read(selectedModelProvider.notifier).select,
-            itemBuilder: (_) => [
-              for (final m in spikeModels)
-                PopupMenuItem(value: m, child: Text(m.modelName)),
-            ],
-          ),
-          PopupMenuButton<SpikeLanguage>(
-            tooltip: 'Language',
-            icon: const Icon(Icons.translate),
-            initialValue: ref.watch(selectedLanguageProvider),
-            onSelected: ref.read(selectedLanguageProvider.notifier).select,
-            itemBuilder: (_) => [
-              for (final l in SpikeLanguage.values)
-                PopupMenuItem(value: l, child: Text(l.label)),
-            ],
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'More',
-            onSelected: (v) {
-              switch (v) {
-                case 'benchmarks':
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const BenchmarksPage(),
-                    ),
-                  );
-                case 'export':
-                  exportBackup(context, ref, BackupDestination.saveToFile);
-                case 'share':
-                  exportBackup(context, ref, BackupDestination.share);
-                case 'import':
-                  importBackup(context, ref);
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'benchmarks', child: Text('Benchmarks')),
-              PopupMenuItem(
-                value: 'export',
-                child: Text('Save backup to file'),
-              ),
-              PopupMenuItem(value: 'share', child: Text('Share backup')),
-              PopupMenuItem(value: 'import', child: Text('Import backup')),
-            ],
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+            ),
           ),
         ],
       ),

@@ -401,7 +401,8 @@ void main() {
     for (final b in tester.widgetList<IconButton>(find.byType(IconButton))) {
       expect(b.tooltip, isNotEmpty);
     }
-    expect(find.byTooltip('Summary quality'), findsOneWidget);
+    // The summary quality choice moved to Settings (feature 2).
+    expect(find.byTooltip('Summary quality'), findsNothing);
     await unmount(tester);
   });
 }

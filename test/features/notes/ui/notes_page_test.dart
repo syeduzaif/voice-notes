@@ -279,22 +279,15 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('model and language menus stay reachable until Settings exists', (
+  testWidgets('the app bar has one Settings button that opens Settings', (
     tester,
   ) async {
     await pumpPage(tester);
-    expect(find.byTooltip('Whisper model'), findsOneWidget);
-    expect(find.byTooltip('Language'), findsOneWidget);
-    await tester.tap(find.byTooltip('More'));
+    expect(find.byTooltip('Whisper model'), findsNothing);
+    expect(find.byTooltip('More'), findsNothing);
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    for (final label in [
-      'Benchmarks',
-      'Save backup to file',
-      'Share backup',
-      'Import backup',
-    ]) {
-      expect(find.text(label), findsOneWidget);
-    }
+    expect(find.text('Appearance'), findsOneWidget);
     await unmount(tester);
   });
 

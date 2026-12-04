@@ -109,3 +109,59 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
 - BLOCKED (device only): TalkBack, real 200% font, Urdu font fallback, status-bar
   icon colors and the recording panel on hardware were not checked; mockups in the
   browser pane were not compared pixel by pixel.
+
+### [flutter-developer] Feature 2: Settings store (schema v4) and settings screen
+- What: Drift `AppSettings` table (key, value) and `schemaVersion` 4 with an
+  in-place `from < 4` step (`createTable`), `onCreate` unchanged (`createAll`
+  covers it). `lib/features/settings/`: `SettingsRepository` (enum names as
+  values; unknown or corrupt values fall back to the default per key),
+  `SettingsController`/`settingsProvider` (state updates first, then persists;
+  `loaded` future), `SettingsPage`. Sections: Appearance (System/Light/Dark),
+  Summary quality (Quick/Better, default Better), Transcription language
+  (sheet: Auto, English, Urdu experimental) plus Speech model sheet, Backup
+  (save, share, import), Benchmarks, About (version, "Everything stays on this
+  device. Nothing is collected.", Privacy policy `[PUBLIC URL]` placeholder,
+  `showLicensePage`). Segments become radio lists at text scale >= 1.5.
+  The old `selectedSummaryModelProvider`, `selectedLanguageProvider` and
+  `selectedModelProvider` keep their names and now read/write the settings, so
+  the controllers use the stored choice. `app.dart` takes `themeMode` from
+  settings; `main.dart` waits for the stored settings before the first frame
+  (no light flash). Notes list app bar is now a single Settings icon (model,
+  language, benchmarks and backup menus moved to Settings, nothing removed);
+  the summary-quality popup left the note screen app bar (now only in Settings).
+  `SpikeLanguage` moved to `transcription/spike_language.dart` (re-exported
+  from `transcription_controller.dart`) to avoid an import cycle.
+  `lib/core/app_info.dart` holds the version string (no package_info dependency).
+- Why: PRD feature 2, `docs/design/screens.md` screen 7, D-010, D-011, D-012.
+- Tests: 232 -> 274, all green. New: v1, v2, v3 -> v4 upgrade tests (notes, sync
+  ids, search index survive; reopened database does not re-run the upgrade;
+  fresh install has the table), repository (defaults, round trips, corrupt
+  values, watch), provider (immediate apply, survives container rebuild,
+  load race, unreadable db, controllers read stored values), screen widget tests
+  (defaults, Dark applies at once and persists, corrupt value, sheets,
+  benchmarks, backup dialog, licenses, forbidden words, 200% text, dark),
+  backup tests (export contains no setting key or value; import leaves
+  settings alone; old exports have no settings), pubspec version check.
+  Existing tests changed: 3 controller tests now override `databaseProvider` with
+  an in-memory db (the providers read the settings table); notes page test for
+  the app bar menus now asserts the Settings icon opens Settings; note detail
+  "icon buttons have tooltips" now asserts the summary-quality popup is gone.
+  No assertion weakened.
+- Checks: `dart format --output=none --set-exit-if-changed .`, `flutter analyze`,
+  `flutter test --timeout 60s` pass (log in /tmp, not committed).
+- Skills used: flutter-patterns, engineering:testing-strategy; simplify and
+  code-review as my own read-through of the diff (no sub-agents).
+- REVIEW: model sizes shown as the verified file sizes ("469 MB", "1066 MB"),
+  matching the download dialog, not the mockup's "about 470 MB / 1.1 GB".
+- REVIEW: Speech model (tiny/base/small) is persisted too (key `whisperModel`)
+  and kept as a row under Language; the PRD does not list it, but removing it
+  would drop a capability.
+- REVIEW: no Storage row (feature 7). Backup rows keep the existing passphrase
+  dialogs (restyle not part of this feature).
+- REVIEW: About uses the design's wording, not the PRD's "No account, no
+  analytics, no tracking" (acceptance 5 forbids those words on the screen).
+- REVIEW: `kAppVersion` is a constant checked against pubspec by a test; bump
+  both together.
+- BLOCKED (device only): real-phone check of the migration from the installed
+  v3 database, theme switch on hardware, bottom sheets with TalkBack and
+  large text were not verified.

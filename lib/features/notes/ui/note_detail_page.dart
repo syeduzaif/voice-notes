@@ -9,7 +9,6 @@ import '../../../core/widgets/error_card.dart';
 import '../../../core/widgets/on_device_cue.dart';
 import '../../recording/playback_controller.dart';
 import '../../summarization/summarization_controller.dart';
-import '../../summarization/summarizer.dart';
 import '../../transcription/transcription_controller.dart';
 import '../note_format.dart';
 import '../notes_providers.dart';
@@ -134,7 +133,6 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
     final note = ref.watch(noteProvider(noteId)).value;
     final sumStatus = ref.watch(summarizationControllerProvider)[noteId];
     final sttStatus = ref.watch(transcriptionControllerProvider)[noteId];
-    final model = ref.watch(selectedSummaryModelProvider);
 
     if (note == null) {
       return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
@@ -185,22 +183,6 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 );
                 if (deleted && context.mounted) Navigator.of(context).pop();
               },
-            ),
-            // Moves to Settings in feature 2.
-            PopupMenuButton<SummaryModel>(
-              tooltip: 'Summary quality',
-              icon: const Icon(Icons.more_vert),
-              initialValue: model,
-              onSelected: ref
-                  .read(selectedSummaryModelProvider.notifier)
-                  .select,
-              itemBuilder: (_) => [
-                for (final m in SummaryModel.values)
-                  PopupMenuItem(
-                    value: m,
-                    child: Text('${m.label} (${m.megabytes} MB)'),
-                  ),
-              ],
             ),
           ],
         ),

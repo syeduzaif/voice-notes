@@ -165,3 +165,63 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
 - BLOCKED (device only): real-phone check of the migration from the installed
   v3 database, theme switch on hardware, bottom sheets with TalkBack and
   large text were not verified.
+
+### [flutter-developer] Feature 3: First run (welcome, model choice, downloads, microphone)
+- What: `lib/features/first_run/` (`first_run_controller.dart` state machine and
+  providers, `first_run_page.dart` four steps). `ModelDownloader.ensure` gained
+  `onProgress`, `DownloadCancelToken` (aborts the connection at once, removes
+  `.part`), `expectedBytes` (exact size check, replaces a wrong-sized file only
+  after a complete download), classified failures (`ModelDownloadFailure`:
+  network, server, storage, incomplete), a 60 s stall timeout, and `.part`
+  cleanup on every failure. Stream to `.part`, verify, rename is unchanged; a
+  leftover `.part` is discarded, never resumed or loaded. Flag `firstRunDone` in
+  `AppSettings` (schema stays 4) via `SettingsRepository`. `main.dart` decides
+  before the first frame (`firstRunPending`: flag absent AND no notes at all,
+  deleted notes count; a returning user gets the flag set silently);
+  `VoiceNotesApp(showFirstRun:)` swaps to the notes list when done.
+  Summary choice is written to settings on tapping Download (Better preselected,
+  D-011). Files go to the same folders the summarizer and transcriber read
+  (`LlamaSummarizer.modelPath`, `WhisperController.getPath`), so `isReady` finds
+  them. Nothing downloads before the tap; leaving the screen (provider disposal)
+  cancels. Skip saves the flag and starts nothing.
+- Why: PRD feature 3, `docs/design/screens.md` section 1, D-004, D-011.
+- Tests: 274 -> 337, all green. New: downloader progress, cancel mid-stream,
+  cancel before request, wrong/right size, stale `.part`, 404/503, refused
+  connection, dropped connection, stall, unwritable destination; controller
+  state machine (no request before tap, Quick/Better files and sizes, progress,
+  failure and retry only the failed file, cancel, dispose, double tap, skip,
+  microphone order, `firstRunPending` incl. returning users and broken db,
+  `isReady` after a first-run download); widget tests per step (privacy copy,
+  sizes, preselection, 0/50/100 percent, semantics value, error card, cancel
+  snackbar, auto-advance 600 ms and reduced motion, rationale before the
+  permission call, denial, 200% text, 48 dp, dark, in-app handover); repository
+  flag; backup export excludes the flag. Existing tests changed: backup test
+  list of forbidden keys gained `firstRunDone`; nothing weakened.
+- Checks: `dart format --output=none --set-exit-if-changed .`, `flutter analyze`,
+  `flutter test --timeout 60s` pass.
+- Skills used: flutter-patterns, engineering:testing-strategy, simplify (4
+  review agents; applied keyed flag query, `LlamaSummarizer.modelPath`, bucketed
+  progress when total unknown, parallel startup reads), code-review (applied
+  double-tap race fix and stall timeout).
+- REVIEW: sizes use the app's binary MB format ("1066 MB", "469 MB"), not the
+  mockup's "1.1 GB / 470 MB"; button reads "Download 1140 MB".
+- REVIEW: speech model size `kSpeechModelApproxBytes` (77,691,713) is recalled,
+  UNVERIFIED; only labels use it, the real Content-Length drives the progress
+  bar. Speech file is checked by Content-Length only (as before).
+- REVIEW: no package can open Android app settings or tell "permanently
+  denied", so a denial shows text on how to enable it plus Continue (spec had an
+  "Open settings" button; needs a dependency).
+- REVIEW: Cancel snackbar says "Cancelled. No partial file is kept." because a
+  finished speech file is kept (a valid file, not "nothing stored").
+- REVIEW: Skip goes to the notes list without the microphone step; the system
+  prompt then appears on first Record as before.
+- REVIEW: simplify findings not applied (larger refactor, low value): string
+  ids for the two download items, one-shot `cancelled`/`finished` state flags,
+  `firstRunPending` as a free function.
+- REVIEW: code-review also flagged pre-existing issues outside this feature:
+  whitespace-only transcript edit shows "Could not save" (note_detail_page),
+  one `_changed` flag in SettingsController drops other stored values if a
+  choice is made before load completes, ignored `saveSummary` result.
+- BLOCKED (device only): real huggingface.co download, airplane mode, low
+  storage, app kill mid-download, system microphone prompt, TalkBack, real 200%
+  font and the layouts on hardware were not verified.

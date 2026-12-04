@@ -205,6 +205,7 @@ void settingsAndBackupTests() {
     await settings.setSummaryModel(SummaryModel.qwen05);
     await settings.setLanguage(SpikeLanguage.urdu);
     await settings.setWhisperModel(WhisperModel.small);
+    await settings.setFirstRunDone();
 
     final file = await BackupService(a).export('pw-12345', params: _fast);
     final plain = utf8.decode(await decryptBackup(file, 'pw-12345'));
@@ -215,6 +216,7 @@ void settingsAndBackupTests() {
       SettingKey.summaryModel,
       SettingKey.language,
       SettingKey.whisperModel,
+      SettingKey.firstRunDone,
       'dark',
       'qwen05',
       'urdu',

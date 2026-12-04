@@ -12,6 +12,10 @@ abstract final class SettingKey {
   static const summaryModel = 'summaryModel';
   static const language = 'language';
   static const whisperModel = 'whisperModel';
+
+  /// Set to 'true' once the first-run flow has been completed or skipped.
+  /// Deliberately not part of [AppPreferences] and never exported in a backup.
+  static const firstRunDone = 'firstRunDone';
 }
 
 /// Every device preference with its value; unknown stored values were already
@@ -81,6 +85,15 @@ class SettingsRepository {
 
   Future<void> setWhisperModel(WhisperModel v) =>
       _set(SettingKey.whisperModel, v.name);
+
+  Future<bool> firstRunDone() async {
+    final row = await (_db.select(
+      _db.appSettings,
+    )..where((t) => t.key.equals(SettingKey.firstRunDone))).getSingleOrNull();
+    return row?.value == 'true';
+  }
+
+  Future<void> setFirstRunDone() => _set(SettingKey.firstRunDone, 'true');
 
   Future<void> _set(String key, String value) => _db
       .into(_db.appSettings)

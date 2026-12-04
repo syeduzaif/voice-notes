@@ -74,7 +74,7 @@ class LlamaSummarizer implements Summarizer {
     ModelDownloader? downloader,
     Future<String> Function()? modelsDir,
   }) : _downloader = downloader ?? ModelDownloader(),
-       _modelsDir = modelsDir ?? _defaultModelsDir;
+       _modelsDir = modelsDir ?? defaultModelsDir;
 
   final SummaryModel model;
   final ModelDownloader _downloader;
@@ -86,12 +86,17 @@ class LlamaSummarizer implements Summarizer {
 
   Future<LlamaEngine>? _engine;
 
-  static Future<String> _defaultModelsDir() async {
+  /// Where summary models live; first run downloads into the same place.
+  static Future<String> defaultModelsDir() async {
     final dir = await getApplicationSupportDirectory();
     return p.join(dir.path, 'models');
   }
 
-  Future<String> _path() async => p.join(await _modelsDir(), model.fileName);
+  /// The file a model is stored in; first run downloads to the same place.
+  static String modelPath(String modelsDir, SummaryModel model) =>
+      p.join(modelsDir, model.fileName);
+
+  Future<String> _path() async => modelPath(await _modelsDir(), model);
 
   @override
   Future<bool> isReady() async {

@@ -69,8 +69,26 @@ void main() {
     expect(prefs.language, SpikeLanguage.english);
   });
 
-  test('unrelated keys are ignored', () async {
+  test('the first-run flag is not a preference', () async {
     await putRaw('firstRunDone', 'true');
+    expect(await repo.load(), AppPreferences.defaults);
+  });
+
+  test(
+    'first-run flag: absent, set, and only the exact value counts',
+    () async {
+      expect(await repo.firstRunDone(), isFalse);
+      await putRaw('firstRunDone', 'maybe');
+      expect(await repo.firstRunDone(), isFalse);
+      await repo.setFirstRunDone();
+      expect(await repo.firstRunDone(), isTrue);
+      await repo.setFirstRunDone(); // idempotent
+      expect(await repo.firstRunDone(), isTrue);
+    },
+  );
+
+  test('unrelated keys are ignored', () async {
+    await putRaw('somethingElse', 'x');
     expect(await repo.load(), AppPreferences.defaults);
   });
 

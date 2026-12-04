@@ -112,7 +112,11 @@ void main() {
 
 void modelSelectionTests() {
   test('selected model defaults to tiny and can switch to base', () {
-    final c = ProviderContainer();
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final c = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
     addTearDown(c.dispose);
     expect(c.read(selectedModelProvider), WhisperModel.tiny);
     c.read(selectedModelProvider.notifier).select(WhisperModel.base);
@@ -122,7 +126,11 @@ void modelSelectionTests() {
 
 void languageSelectionTests() {
   test('language defaults to auto-detect and can be set to Urdu', () {
-    final c = ProviderContainer();
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final c = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
     addTearDown(c.dispose);
     expect(c.read(selectedLanguageProvider), SpikeLanguage.auto);
     expect(c.read(selectedLanguageProvider).code, 'auto');

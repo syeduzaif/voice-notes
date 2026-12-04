@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/log.dart';
 import '../notes/notes_providers.dart';
+import '../settings/settings_providers.dart';
 import 'summarizer.dart';
 
 /// Transcripts shorter than this are not worth summarizing automatically.
@@ -16,10 +17,12 @@ final selectedSummaryModelProvider =
 
 class SelectedSummaryModel extends Notifier<SummaryModel> {
   @override
-  // 1.5B: far more faithful than 0.5B on-device (see README), ~2x slower.
-  SummaryModel build() => SummaryModel.qwen15;
+  // Default is the 1.5B (D-011); the stored setting overrides it.
+  SummaryModel build() =>
+      ref.watch(settingsProvider.select((s) => s.summaryModel));
 
-  void select(SummaryModel model) => state = model;
+  void select(SummaryModel model) =>
+      ref.read(settingsProvider.notifier).setSummaryModel(model);
 }
 
 final summarizerProvider = Provider<Summarizer>((ref) {

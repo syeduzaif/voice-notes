@@ -7,9 +7,13 @@ import 'package:whisper_ggml/whisper_ggml.dart';
 
 import '../../core/log.dart';
 import '../notes/notes_providers.dart';
+import '../settings/settings_providers.dart';
 import '../summarization/summarization_controller.dart';
+import 'spike_language.dart';
 import 'transcriber.dart';
 import 'wav_info.dart';
+
+export 'spike_language.dart';
 
 /// Models offered in the spike. `base` is more accurate but slower and larger.
 ///
@@ -17,23 +21,13 @@ import 'wav_info.dart';
 /// download and slower, so check RAM and RTF on the phone before keeping it.
 const spikeModels = [WhisperModel.tiny, WhisperModel.base, WhisperModel.small];
 
-/// Whisper language codes offered in the spike. Whisper picks ONE language per
-/// 30 s window with `auto`, so mixed Urdu/English can still come out wrong.
-enum SpikeLanguage {
-  auto('auto', 'Auto-detect'),
-  english('en', 'English'),
-  urdu('ur', 'Urdu');
-
-  const SpikeLanguage(this.code, this.label);
-  final String code;
-  final String label;
-}
-
 class SelectedLanguage extends Notifier<SpikeLanguage> {
   @override
-  SpikeLanguage build() => SpikeLanguage.auto;
+  SpikeLanguage build() =>
+      ref.watch(settingsProvider.select((s) => s.language));
 
-  void select(SpikeLanguage language) => state = language;
+  void select(SpikeLanguage language) =>
+      ref.read(settingsProvider.notifier).setLanguage(language);
 }
 
 final selectedLanguageProvider =
@@ -41,9 +35,11 @@ final selectedLanguageProvider =
 
 class SelectedModel extends Notifier<WhisperModel> {
   @override
-  WhisperModel build() => WhisperModel.tiny;
+  WhisperModel build() =>
+      ref.watch(settingsProvider.select((s) => s.whisperModel));
 
-  void select(WhisperModel model) => state = model;
+  void select(WhisperModel model) =>
+      ref.read(settingsProvider.notifier).setWhisperModel(model);
 }
 
 final selectedModelProvider = NotifierProvider<SelectedModel, WhisperModel>(

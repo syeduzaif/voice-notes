@@ -114,8 +114,7 @@ void main() {
   });
 
   test('default summary model is the 1.5B', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
+    final c = containerWith(FakeSummarizer());
     expect(c.read(selectedSummaryModelProvider), SummaryModel.qwen15);
   });
 

@@ -5,6 +5,13 @@ plugins {
 }
 
 android {
+    // ffmpeg_kit (via whisper_ggml) ships 32-bit and x86 libraries that the
+    // ABI filter below does not reach when Flutter overrides it. Drop them.
+    packaging {
+        jniLibs {
+            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+        }
+    }
     namespace = "com.syeduzaif.voice_notes_local"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "29.0.13113456" // required by whisper_ggml
@@ -27,6 +34,12 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // 64-bit ARM only: every phone sold for years is arm64, and Play
+        // requires 64-bit. ffmpeg_kit (via whisper_ggml) otherwise bundles
+        // 32-bit and x86 copies, about 48 MB of dead weight.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     buildTypes {

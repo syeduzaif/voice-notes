@@ -461,7 +461,7 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
   `lib/features/settings/ui/settings_page.dart` (row), `lib/core/widgets/error_copy.dart`,
   tests under `test/features/storage/` and `test/features/accuracy/`, docs
   (`docs/qa/accuracy.md`, README, CHANGELOG, backlog).
-- Checks: see the numbers at the end of this entry. One existing test moved
+- Checks: `dart format --output=none --set-exit-if-changed .` clean, `flutter analyze` no issues, `flutter test --timeout 60s` 523 passed, 20 skipped (was 471; +52: storage format 2, service 6, recording deletion 4, storage page 8, note menu 4, settings row 1, accuracy scorer and fixtures 27). README and case study test counts updated to 523. One existing test moved
   legitimately: `settings_page_test` "Save backup asks for a passphrase" now calls
   `ensureVisible` because the new Storage row shifts the list.
 - Skills used: flutter-patterns, engineering:testing-strategy, simplify (dropped an

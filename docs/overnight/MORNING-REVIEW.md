@@ -9,13 +9,13 @@ untouched. Nothing is in the Play Store, nothing was signed or published.
 
 All 8 features in the v1.0 plan are built, tested and committed, plus the
 redesign, the team's product and design documents, QA, release engineering, and
-a README and case study. **529 tests pass** (20 more are the screenshot
+a README and case study. **530 tests pass** (20 more are the screenshot
 harness, off by default); format and analyze are clean.
 
 **The app has now run on a real phone** (Motorola Edge 2024, over USB). Your 5
 notes survived the upgrade, and most of the manual checklist was walked through
-(table below). Five fixes (seven commits) came out of that session, listed under "Changed after
-the phone session".
+(table below). Six fixes (eight commits) came out of that session, listed under
+"Changed after the phone session".
 
 ## Phone results (6 Dec)
 
@@ -33,9 +33,11 @@ the phone session".
 | Airplane mode | Pass: record, transcribe, summarize and tasks all worked offline |
 | Delete a note | Pass: gone from list and search; recording erased (6.7 to 6.3 MB) |
 | Restore after delete | Works as designed: newest change wins, so an older backup does not bring back a note deleted afterwards on the same phone |
+| Screen reader information (read from the app, TalkBack not run) | Note screen and Settings well labelled; found and fixed two gaps on the list (identical "Play" labels, unnamed search field). First run, dialogs and recording panel not checked |
 | Tiny vs base speech model | One sentence each: base heard "pick up", tiny did not; both heard "Sam" as "the same"; base was about 2.5x slower |
 
-**Not tested** (needs you, a second phone or a fresh install): TalkBack, kill the
+**Not tested** (needs you, a second phone or a fresh install): listening with
+TalkBack turned on (only the information the app gives it was read), kill the
 app mid-download, first-run download with no network, restoring onto a fresh
 install or second phone, low storage, changing the summary model while a summary
 runs, editing while a summary runs.
@@ -59,6 +61,10 @@ All committed on the branch (oldest first):
    README, store listing, release notes, case study and changelog say English only.
 5. **Delete dialog wording** (`550ea68`): it now says importing a backup on this
    phone will not bring the deleted note back.
+6. **Screen reader labels** (`e71d57f`): every list row announced just "Play", and
+   the search field had an empty accessible name (a hint alone is not exposed as
+   a label, checked with a throwaway test). Rows now say "Play recording:
+   <title>" and the field is named "Search notes". Test added.
 
 ## What was built (overnight)
 
@@ -82,8 +88,8 @@ copy of the branch **without** `key.properties`, so they are debug-signed and ca
 be installed over the phone's current app with `adb install -r` (never
 uninstall: it deletes your notes).
 
-- Latest on the phone: `no-urdu-0.2.0-arm64.apk` = `db1f94c`. It does **not**
-  have the new delete-dialog wording (`550ea68`). Rebuild to see that.
+- Latest on the phone: `latest-0.2.0-arm64.apk` = `4827547`. It has everything
+  above except the screen reader labels (`e71d57f`). Rebuild to get those.
 - The committed branch builds signed with your upload key, which Android refuses
   to install over the debug-signed app. A store release uses the upload key.
 
@@ -152,8 +158,11 @@ uninstall: it deletes your notes).
 
 1. Review the PR and merge it on GitHub if you are happy. If not, tell me what to
    change.
-2. Rebuild and install the final commit to see the new delete-dialog wording.
-3. Do the "Not tested" checks above that only you can do.
+2. Rebuild and install the final commit to get the screen reader labels, then try
+   TalkBack yourself (turn it on with the Android shortcut): is the search box
+   announced as "Search notes", are the status messages read while recording, and
+   do the task checkboxes say done or not done.
+3. Do the other "Not tested" checks above that only you can do.
 4. Pick the owner-only steps in order: policy hosting first, because it blocks the
    store listing.
 

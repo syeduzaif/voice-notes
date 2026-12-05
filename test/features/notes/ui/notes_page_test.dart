@@ -122,6 +122,16 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('a preview that only repeats the derived title is hidden', (
+    tester,
+  ) async {
+    await addNote(tester, transcript: 'uh', summary: 'Lunch plan.');
+    await pumpPage(tester);
+    expect(find.text('Lunch plan'), findsOneWidget);
+    expect(find.text('Lunch plan.'), findsNothing);
+    await unmount(tester);
+  });
+
   testWidgets('rows show derived title, date and a preview', (tester) async {
     await addNote(
       tester,

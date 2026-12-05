@@ -287,7 +287,10 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 const SizedBox(height: AppSpace.md),
                 _SectionCard(
                   heading: 'Summary',
-                  badge: const OnDeviceCue(text: 'Summarized on this device'),
+                  // The cue claims a summary exists; hide it until one does.
+                  badge: note.summary.isNotEmpty || summarizing
+                      ? const OnDeviceCue(text: 'Summarized on this device')
+                      : null,
                   child: _summaryBody(note, sumStatus, summarizing),
                 ),
                 if (tasks.isNotEmpty) ...[
@@ -653,16 +656,22 @@ class _TaskRow extends StatelessWidget {
       checked: task.done,
       label: '${task.text}, ${task.done ? 'done' : 'not done'}',
       onTap: () => onChanged(!task.done),
-      child: CheckboxListTile(
-        value: task.done,
-        onChanged: (v) => onChanged(v ?? !task.done),
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: EdgeInsets.zero,
-        minVerticalPadding: AppSpace.xs,
-        title: AnimatedDefaultTextStyle(
-          style: style,
-          duration: const Duration(milliseconds: 100),
-          child: Text(task.text, textDirection: contentDirection(task.text)),
+      // A right-to-left task (Urdu) puts its checkbox on the right, next to
+      // the text, instead of leaving it across the card on the left.
+      child: Directionality(
+        textDirection:
+            contentDirection(task.text) ?? Directionality.of(context),
+        child: CheckboxListTile(
+          value: task.done,
+          onChanged: (v) => onChanged(v ?? !task.done),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          minVerticalPadding: AppSpace.xs,
+          title: AnimatedDefaultTextStyle(
+            style: style,
+            duration: const Duration(milliseconds: 100),
+            child: Text(task.text, textDirection: contentDirection(task.text)),
+          ),
         ),
       ),
     );

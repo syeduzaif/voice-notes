@@ -170,6 +170,13 @@ class _NotesList extends ConsumerWidget {
   }
 }
 
+final _trailing = RegExp(r'[\s.!?\u2026]+$');
+
+bool _sameAsTitle(String title, String preview) =>
+    preview.isNotEmpty &&
+    title.replaceAll(_trailing, '').toLowerCase() ==
+        preview.replaceAll(_trailing, '').toLowerCase();
+
 String _clip(String s, int max) =>
     s.length <= max ? s : '${s.substring(0, max)}...';
 
@@ -261,7 +268,9 @@ class _NoteRow extends ConsumerWidget {
       summary: note.summary,
       transcript: note.transcript,
     );
-    final preview = note.summary.isNotEmpty ? note.summary : note.transcript;
+    final rawPreview = note.summary.isNotEmpty ? note.summary : note.transcript;
+    // The title is derived from the same text; do not say it twice.
+    final preview = _sameAsTitle(title, rawPreview) ? '' : rawPreview;
     void delete() => confirmAndDeleteNote(context, ref, note.id);
 
     Widget status;

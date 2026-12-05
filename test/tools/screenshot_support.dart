@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -116,6 +115,9 @@ Future<void> pumpShot(
   List<Override> overrides = const [],
   bool settle = true,
 }) async {
+  // flutter_test draws elevation shadows as hard black outlines by default;
+  // turn that off so FABs, snackbars and sheets look like they do on a phone.
+  debugDisableShadows = false;
   tester.view.physicalSize = v.size * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -152,7 +154,8 @@ Future<void> pumpShot(
 
 /// Writes the current frame to `docs/design/actual/<screen>-<suffix>.png`.
 Future<void> capture(WidgetTester tester, String screen, ShotVariant v) async {
-  await tester.pump(const Duration(milliseconds: 50));
+  // Let button/colour transitions (200 ms) finish before the frame is taken.
+  await tester.pump(const Duration(milliseconds: 400));
   await tester.runAsync(() async {
     final render =
         _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -166,6 +169,7 @@ Future<void> capture(WidgetTester tester, String screen, ShotVariant v) async {
 
 /// Removes the page and lets Drift's stream-cleanup timers fire.
 Future<void> unmountShot(WidgetTester tester) async {
+  debugDisableShadows = true; // restore the flutter_test default
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(milliseconds: 50));
   await tester.runAsync(() => Future<void>.delayed(Duration.zero));

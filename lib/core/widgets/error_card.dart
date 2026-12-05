@@ -57,6 +57,11 @@ class ErrorCard extends StatelessWidget {
                     style: TextButton.styleFrom(
                       foregroundColor: cs.onErrorContainer,
                       minimumSize: const Size(64, AppSpace.minTarget),
+                      // Line the label up with the message above it.
+                      padding: const EdgeInsetsDirectional.only(
+                        end: AppSpace.sm,
+                      ),
+                      alignment: AlignmentDirectional.centerStart,
                     ),
                   ),
                 ),

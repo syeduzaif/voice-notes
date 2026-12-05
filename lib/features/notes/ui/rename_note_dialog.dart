@@ -50,7 +50,7 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
               helperText: 'Leave empty to use the first words of the note',
-              helperMaxLines: 2,
+              helperMaxLines: 4,
               counterText: '$length/$kMaxTitleChars',
               errorText: titleEditProblem(value.text),
             ),

@@ -129,6 +129,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('no summary yet: no "Summarized on this device" claim', (
+    tester,
+  ) async {
+    await open(tester, withSummary: false);
+    expect(find.text('No summary yet.'), findsOneWidget);
+    expect(find.text('Summarized on this device'), findsNothing);
+    await unmount(tester);
+  });
+
   testWidgets('editing saves the text and offers to summarize again', (
     tester,
   ) async {

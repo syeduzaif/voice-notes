@@ -27,12 +27,12 @@ Future<bool> databaseOpens(AppDatabase db) async {
 /// null when the database cannot be opened, else whether first run is due.
 Future<bool?> loadStartupState(ProviderContainer container) async {
   final db = container.read(databaseProvider);
-  if (!await databaseOpens(db)) return null;
-  final (_, firstRun) = await (
+  final (opens, _, firstRun) = await (
+    databaseOpens(db),
     container.read(settingsProvider.notifier).loaded,
     firstRunPending(db),
   ).wait;
-  return firstRun;
+  return opens ? firstRun : null;
 }
 
 /// Shows the app, or the "Could not open your notes" card with Retry when the

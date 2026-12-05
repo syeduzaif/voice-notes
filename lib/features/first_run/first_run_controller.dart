@@ -213,6 +213,13 @@ class FirstRunState {
       items.isNotEmpty && items.every((i) => i.status == DownloadStatus.done);
 
   /// Speech model plus the chosen summary model, in bytes (for the button).
+  /// The faster, smaller summary model can still be picked.
+  bool get canChooseSmaller => summaryModel != SummaryModel.qwen05;
+
+  /// Bytes one download item needs.
+  int bytesFor(DownloadItem item) =>
+      item.id == 'speech' ? kSpeechModelApproxBytes : summaryModel.bytes;
+
   int get totalBytes => kSpeechModelApproxBytes + summaryModel.bytes;
 
   FirstRunState copyWith({
@@ -368,8 +375,7 @@ class FirstRunController extends Notifier<FirstRunState> {
     // Not enough room: say so before a single byte is requested.
     final needed = [
       for (final i in state.items)
-        if (i.status != DownloadStatus.done)
-          i.id == 'speech' ? kSpeechModelApproxBytes : model.bytes,
+        if (i.status != DownloadStatus.done) state.bytesFor(i),
     ].fold(0, (a, b) => a + b);
     final probeDir = File(await store.summaryPath(model)).parent.path;
     final free = await ref.read(storageProbeProvider).freeBytes(probeDir);
@@ -453,11 +459,7 @@ class FirstRunController extends Notifier<FirstRunState> {
             ? e.kind
             : ModelDownloadFailure.other;
         if (kind == ModelDownloadFailure.storage && current()) {
-          state = state.copyWith(
-            spaceNeeded: item.id == 'speech'
-                ? kSpeechModelApproxBytes
-                : model.bytes,
-          );
+          state = state.copyWith(spaceNeeded: state.bytesFor(item));
         }
         update(
           item.id,
@@ -487,7 +489,7 @@ ErrorCopy downloadErrorCopy(FirstRunState state) {
     ModelDownloadFailure.storage when needed != null =>
       ErrorCopies.notEnoughSpace(
         needed,
-        canChooseQuick: state.summaryModel != SummaryModel.qwen05,
+        canChooseQuick: state.canChooseSmaller,
       ),
     _ => ErrorCopies.downloadFailed,
   };

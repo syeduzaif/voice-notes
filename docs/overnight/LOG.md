@@ -301,3 +301,52 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
   "re-transcribe".
 - REVIEW: QA-001, 002, 004 to 007 are low severity and still open
   (`docs/qa/bugs.md`).
+
+### [flutter-developer] QA fixes (QA-001, 002, 004 to 007) and feature 6 (error, offline and permission states)
+- QA fixes, one commit each group, regression tests, all marked Fixed in `docs/qa/bugs.md`:
+  QA-001 no timing row unless the result was stored (QA-001 tests un-skipped);
+  QA-002 a dropped summary logs no run and sets `SummaryStatus.dropped`, the note
+  screen shows a persistent hint (replaces the old snackbar; one existing
+  assertion moved); QA-004 `PRAGMA secure_delete = ON` in the database setup
+  (file test fails without it; migration and FTS tests pass with it on, added
+  `AppDatabase.file`); QA-005 `ModelDownloader.ensure` waits for an earlier
+  attempt at the same file (static in-flight map) so two runs never share a
+  `.part`; QA-006 `removeStaleParts` at app start (only `*.part`, skips files
+  of a running download, never finished models); QA-007 `RunGuard`: a replaced
+  summarizer is disposed only after its running summary ends.
+- Feature 6: `ErrorCard` extended (`ErrorCard.copy`, icon, title+message as one
+  live region, key `error-<id>`), `lib/core/widgets/error_copy.dart` holds all
+  fixed copy (screens.md 11), `showErrorDialog`. Applied to: first-run download
+  (offline vs failed vs not enough space naming the size, Retry, "Choose faster
+  summaries", "Continue without it"), first-run microphone, notes list load
+  error and failed/empty row text, note screen (transcription failed, no speech
+  found with Retry/Try again and "Type it yourself", summary failed), recording
+  (microphone off and could-not-start in a bottom sheet, save failure), backup
+  export/import (wrong passphrase with Try again, damaged, too new, generic),
+  and a startup "Could not open your notes" card with Retry (`lib/startup.dart`).
+  New: `TranscriptionStatus.empty`, `RecordingStatus.saveFailed`,
+  `BackupCryptoFailure`, `BackupVersionException`, `StorageProbe`.
+- Existing tests moved legitimately: first-run error text (offline and space
+  cards), one summarization controller assertion (dropped status), one note
+  screen assertion (hint key), first-run tests now inject a fake storage probe.
+- Privacy: no dependency, permission or network call added; `test/privacy_test.dart`
+  asserts only `model_downloader.dart` creates an HTTP client and no networking,
+  analytics or settings-opener package exists.
+- REVIEW: no "Open settings" button. The `record` plugin cannot tell denied from
+  permanently denied and opening system settings needs native code or a package,
+  so the card explains the path as text (Settings, Apps, Voice Notes, Permissions).
+- REVIEW: free space is read with the system `df -k` (no plugin); returns null on
+  any problem, then the download just starts and a full disk is reported when it
+  happens. Unverified on a real Android device. "Manage storage" action omitted
+  because the storage screen (feature 7) does not exist yet; "Choose Quick" is
+  worded "Choose faster summaries" to match the choice screen.
+- REVIEW: list row copy changed from "Tap to retry" to "Open the note to retry".
+- Test note: a widget test that runs a stored transcription through
+  `tester.runAsync` while the note page is open hung (harness only); those tests
+  drive the retry from a button instead.
+- BLOCKED (cannot verify here): device microphone prompt and settings path,
+  `df` on Android, TalkBack announcements, backup import dialogs through the
+  real file picker (only the error mapping and the dialog are tested).
+- Skills used: flutter-patterns, engineering:testing-strategy, simplify (dead
+  `announcement`, repeated size and smaller-model logic folded, id compare not
+  identity, parallel start-up checks), code-review (no findings).

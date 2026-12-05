@@ -259,10 +259,7 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
       loge('backup', 'import failed', e, st);
       if (!context.mounted) return;
       final copy = backupImportErrorCopy(e);
-      final wrongPassphrase = identical(
-        copy,
-        ErrorCopies.backupWrongPassphrase,
-      );
+      final wrongPassphrase = copy.id == ErrorCopies.backupWrongPassphrase.id;
       final again = await showErrorDialog(
         context,
         copy,

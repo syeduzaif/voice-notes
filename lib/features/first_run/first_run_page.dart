@@ -508,8 +508,7 @@ class _DownloadState extends ConsumerState<_Download> {
               final copy = downloadErrorCopy(state);
               final storage =
                   failedItem.failure == ModelDownloadFailure.storage;
-              final canShrink =
-                  storage && state.summaryModel != SummaryModel.qwen05;
+              final canShrink = storage && state.canChooseSmaller;
               return KeyedSubtree(
                 key: const Key('first-run-error'),
                 child: ErrorCard.copy(

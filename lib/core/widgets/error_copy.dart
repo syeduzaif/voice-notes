@@ -15,9 +15,6 @@ class ErrorCopy {
   final String id;
   final String title;
   final String message;
-
-  /// What a screen reader announces when the card appears.
-  String get announcement => '$title. $message';
 }
 
 /// "1.1 GB" / "470 MB" for the storage messages. Binary units, so the MB

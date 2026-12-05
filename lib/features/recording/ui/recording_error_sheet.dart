@@ -42,7 +42,7 @@ Future<void> showRecordingErrorSheet(
                 key: const Key('recording-error-retry'),
                 onPressed: () => Navigator.pop(ctx, true),
                 child: Text(
-                  identical(copy, ErrorCopies.micOff)
+                  copy.id == ErrorCopies.micOff.id
                       ? 'Allow microphone'
                       : 'Retry',
                 ),

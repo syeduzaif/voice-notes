@@ -73,7 +73,25 @@ void main() {
       find.text('Everything stays on this device. Nothing is collected.'),
       findsOneWidget,
     );
-    expect(find.text('[PUBLIC URL]'), findsOneWidget);
+    expect(find.text('[PUBLIC URL]'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('shows no placeholder text for the privacy policy', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.dragUntilVisible(
+      find.text(kAppVersion),
+      find.byType(Scrollable).first,
+      const Offset(0, -200),
+    );
+    expect(find.textContaining('PUBLIC URL'), findsNothing);
+    // With no address set the row is hidden; once one is set it must show.
+    expect(
+      find.text('Privacy policy'),
+      kPrivacyPolicyUrl.isEmpty ? findsNothing : findsOneWidget,
+    );
     await unmount(tester);
   });
 

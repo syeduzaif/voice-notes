@@ -119,7 +119,9 @@ Done:
 
 Blockers (owner, before submitting):
 
-- [ ] Hosted privacy policy URL (see below); replace `[PUBLIC URL]`.
+- [ ] Hosted privacy policy URL (see below); replace `[PUBLIC URL]` and set
+      `kPrivacyPolicyUrl` in `lib/core/app_info.dart` (Settings hides the
+      Privacy policy row while it is empty).
 - [ ] Contact email (`[CONTACT EMAIL]`) and effective date in the policy.
 - [ ] Add the four signing secrets to GitHub, or upload a locally signed bundle.
 - [ ] Feature graphic, store icon, phone screenshots (see "Assets still to make").

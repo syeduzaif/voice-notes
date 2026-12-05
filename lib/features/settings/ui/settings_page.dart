@@ -164,10 +164,11 @@ class SettingsPage extends ConsumerWidget {
                   'Everything stays on this device. Nothing is collected.',
                 ),
               ),
-              const ListTile(
-                title: Text('Privacy policy'),
-                subtitle: Text('[PUBLIC URL]'),
-              ),
+              if (kPrivacyPolicyUrl.isNotEmpty)
+                const ListTile(
+                  title: Text('Privacy policy'),
+                  subtitle: Text(kPrivacyPolicyUrl),
+                ),
               ListTile(
                 title: const Text('Open source licenses'),
                 trailing: const Icon(Icons.chevron_right),

@@ -30,3 +30,38 @@ String? transcriptEditProblem({
 /// True when saving would change the stored text.
 bool transcriptChanged({required String original, required String text}) =>
     normalizeTranscript(text) != original;
+
+/// What pressing Save on an edited transcript should do. The screen asks this
+/// before touching the database, so a whitespace-only (empty) text gets the
+/// same refusal message as the editor shows, and unchanged text is a quiet
+/// no-op instead of a misleading "could not save".
+sealed class TranscriptSaveDecision {
+  const TranscriptSaveDecision();
+}
+
+/// Refuse; show [message] (D-006: empty or too long).
+class TranscriptSaveRefused extends TranscriptSaveDecision {
+  const TranscriptSaveRefused(this.message);
+  final String message;
+}
+
+/// Nothing to write; just leave the editor.
+class TranscriptSaveUnchanged extends TranscriptSaveDecision {
+  const TranscriptSaveUnchanged();
+}
+
+class TranscriptSaveWrite extends TranscriptSaveDecision {
+  const TranscriptSaveWrite();
+}
+
+TranscriptSaveDecision decideTranscriptSave({
+  required String original,
+  required String text,
+}) {
+  final problem = transcriptEditProblem(original: original, text: text);
+  if (problem != null) return TranscriptSaveRefused(problem);
+  if (!transcriptChanged(original: original, text: text)) {
+    return const TranscriptSaveUnchanged();
+  }
+  return const TranscriptSaveWrite();
+}

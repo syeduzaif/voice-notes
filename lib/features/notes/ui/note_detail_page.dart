@@ -89,6 +89,16 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
   Future<void> _saveEdit(Note note) async {
     final repo = ref.read(notesRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
+    switch (decideTranscriptSave(original: _original, text: _draft.text)) {
+      case TranscriptSaveRefused(:final message):
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+        return;
+      case TranscriptSaveUnchanged():
+        setState(() => _editing = false);
+        return;
+      case TranscriptSaveWrite():
+        break;
+    }
     final saved = await repo.editTranscript(
       noteId,
       _draft.text,
@@ -478,13 +488,14 @@ class _TranscriptEditor extends StatelessWidget {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       builder: (context, value, _) {
-        final problem = transcriptEditProblem(
+        final decision = decideTranscriptSave(
           original: original,
           text: value.text,
         );
-        final canSave =
-            problem == null &&
-            transcriptChanged(original: original, text: value.text);
+        final problem = decision is TranscriptSaveRefused
+            ? decision.message
+            : null;
+        final canSave = decision is TranscriptSaveWrite;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -404,6 +404,18 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
               ),
             ),
           ),
+        if (sumStatus == SummaryStatus.dropped && !summarizing)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: Text(
+              'The note changed while summarizing, so the new summary was '
+              'not saved. Summarize again to retry.',
+              key: const Key('summary-dropped-hint'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ),
         if (summarizing)
           const _Progress('Summarizing on this device...')
         else if (note.summary.isNotEmpty)
@@ -503,7 +515,6 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
   ) async {
     final id = note.id;
     final transcript = note.transcript;
-    final messenger = ScaffoldMessenger.of(context);
     final summarizer = ref.read(summarizerProvider);
     final model = ref.read(selectedSummaryModelProvider);
     // A new summary replaces the tasks, so ticks are lost (D-013): ask first.
@@ -557,16 +568,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
     final outcome = await ref
         .read(summarizationControllerProvider.notifier)
         .summarize(id, transcript);
-    if (outcome == SummaryOutcome.dropped) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'The note changed while summarizing, so the new summary was '
-            'not saved. Summarize again to retry.',
-          ),
-        ),
-      );
-    }
+    // A dropped result shows the persistent hint in the summary section.
     return outcome;
   }
 }

@@ -147,7 +147,9 @@ void main() {
     expect(note.summary, '');
     expect(note.tasks, '');
     expect(note.transcript, 'I need to buy bread tomorrow morning.');
-    expect(c.read(summarizationControllerProvider), isEmpty);
+    // QA-002: remembered as dropped (the note screen shows a hint), no run row.
+    expect(c.read(summarizationControllerProvider)[id], SummaryStatus.dropped);
+    expect(await db.select(db.summaryRuns).get(), isEmpty);
   });
 
   test('a summary for a deleted note is dropped', () async {

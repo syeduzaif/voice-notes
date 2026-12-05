@@ -105,7 +105,6 @@ void main() {
       // Delete promises that the note's timing records are removed too.
       expect(await db.select(db.transcriptionRuns).get(), isEmpty);
     },
-    skip: 'BUG QA-001: addRun runs even when fillTranscript wrote nothing',
   );
 
   test('late summary does not land on a deleted note', () async {
@@ -141,7 +140,6 @@ void main() {
       await running;
       expect(await db.select(db.summaryRuns).get(), isEmpty);
     },
-    skip: 'BUG QA-001: addSummaryRun runs even when saveSummary stored nothing',
   );
 
   test(
@@ -164,6 +162,13 @@ void main() {
       final note = (await db.select(db.notes).get()).single;
       expect(note.summary, '');
       expect(note.transcript, 'buy bread tomorrow morning please');
+      // QA-002: no timing row, and the controller remembers the drop so the
+      // note screen can show a hint.
+      expect(await db.select(db.summaryRuns).get(), isEmpty);
+      expect(
+        c.read(summarizationControllerProvider)[id],
+        SummaryStatus.dropped,
+      );
     },
   );
 }

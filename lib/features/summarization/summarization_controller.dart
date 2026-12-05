@@ -33,7 +33,14 @@ final summarizerProvider = Provider<Summarizer>((ref) {
   return summarizer;
 });
 
-enum SummaryStatus { running, failed }
+enum SummaryStatus {
+  running,
+  failed,
+
+  /// The last run finished but was not saved because the note changed (QA-002).
+  /// The note screen shows a hint until the next run.
+  dropped,
+}
 
 /// What became of a [SummarizationController.summarize] call.
 enum SummaryOutcome {
@@ -79,16 +86,23 @@ class SummarizationController extends Notifier<Map<int, SummaryStatus>> {
         result.tasks,
         ifTranscript: transcript,
       );
-      await repo.addSummaryRun(
-        noteId: noteId,
-        model: result.model,
-        inputChars: transcript.length,
-        outputChars: result.outputChars,
-        elapsed: result.elapsed,
-      );
+      // A dropped result logs no run (QA-001, QA-002).
+      if (saved) {
+        await repo.addSummaryRun(
+          noteId: noteId,
+          model: result.model,
+          inputChars: transcript.length,
+          outputChars: result.outputChars,
+          elapsed: result.elapsed,
+        );
+      }
       if (!ref.mounted) return SummaryOutcome.skipped;
-      state = {...state}..remove(noteId);
-      return saved ? SummaryOutcome.saved : SummaryOutcome.dropped;
+      if (saved) {
+        state = {...state}..remove(noteId);
+        return SummaryOutcome.saved;
+      }
+      state = {...state, noteId: SummaryStatus.dropped};
+      return SummaryOutcome.dropped;
     } catch (e, st) {
       loge('sum', 'note $noteId failed', e, st);
       if (!ref.mounted) return SummaryOutcome.skipped;

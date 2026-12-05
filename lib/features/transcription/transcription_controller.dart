@@ -85,15 +85,18 @@ class TranscriptionController extends Notifier<Map<int, TranscriptionStatus>> {
       if (!ref.mounted) return;
       final repo = ref.read(notesRepositoryProvider);
       final stored = await repo.fillTranscript(noteId, result.text);
-      await repo.addRun(
-        noteId: noteId,
-        model: result.model,
-        audio: audio,
-        elapsed: result.elapsed,
-      );
+      // Not stored: the note was deleted or already has text (the user's).
+      // Then no timing row either (QA-001): delete promises none remain.
+      if (stored) {
+        await repo.addRun(
+          noteId: noteId,
+          model: result.model,
+          audio: audio,
+          elapsed: result.elapsed,
+        );
+      }
       if (!ref.mounted) return;
       state = {...state}..remove(noteId);
-      // Not stored: the note was deleted or already has text (the user's).
       if (!stored) return;
       unawaited(
         ref

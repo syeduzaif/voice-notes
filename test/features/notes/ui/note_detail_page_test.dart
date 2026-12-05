@@ -233,7 +233,7 @@ void main() {
       expect(summarizer.calls, 1);
       expect(find.text('Fresh summary.'), findsNothing);
       expect(find.text('Buy milk.'), findsOneWidget);
-      expect(find.textContaining('not saved'), findsOneWidget);
+      expect(find.byKey(const Key('summary-dropped-hint')), findsOneWidget);
       // The prompt stays so the user can retry.
       expect(find.textContaining('made from the old text'), findsOneWidget);
       await unmount(tester);

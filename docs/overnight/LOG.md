@@ -240,3 +240,25 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
   Flutter builds. Worth a spike after v1 (check what whisper_ggml needs it for).
 - Workaround for seeing the UI without a device: render real screens to PNG from
   widget tests (see the UI screenshot harness entry).
+
+### [ux-designer + qa-engineer + flutter-developer] UI screenshot harness and visual review
+- Added `test/tools/ui_screenshots_test.dart` and `test/tools/screenshot_support.dart`.
+  Skipped unless `SCREENSHOTS=1` (20 tests show as skipped in a normal run, no time
+  cost). Renders real screens with the real theme to `docs/design/actual/*.png`
+  (61 images, 7.3 MB): first run (welcome, choice, download, download failed,
+  microphone), notes list (populated incl. long title, Urdu, transcribing, failed;
+  empty; no results; recording), note screen (full, editing, stale summary, summary
+  error, transcription error, Urdu), settings, share sheet, rename and delete
+  dialogs, benchmarks. Light, dark, text scale 2.0 and a 360x640 phone.
+  Run: `SCREENSHOTS=1 flutter test --timeout 120s test/tools/ui_screenshots_test.dart`.
+- Review in `docs/qa/ui-review.md`. Fixed six real defects (red Delete confirm per
+  the design system, rename helper text clipped, error-card button alignment, RTL
+  task checkbox, duplicate list preview, "Summarized on this device" shown with no
+  summary). Added 2 tests. Suite: 396 passing, 20 skipped (harness).
+- REVIEW: items left unchanged in the review doc (two Record buttons on the empty
+  state, "Tap to retry" copy, static dots in the recording panel, 2.0-scale list
+  titles clipped to one line by spec, three exits on the download failure screen).
+- BLOCKED (cannot verify here): Urdu on a real Android font (Nastaliq from macOS was
+  used), real device, animations, TalkBack.
+- Skills used: flutter-patterns, engineering:testing-strategy.
+- Checks: dart format, flutter analyze, flutter test --timeout 60s all pass.

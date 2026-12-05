@@ -33,14 +33,17 @@ notes survived the upgrade, and most of the manual checklist was walked through
 | Airplane mode | Pass: record, transcribe, summarize and tasks all worked offline |
 | Delete a note | Pass: gone from list and search; recording erased (6.7 to 6.3 MB) |
 | Restore after delete | Works as designed: newest change wins, so an older backup does not bring back a note deleted afterwards on the same phone |
+| Restore onto a fresh install | Pass. Tested in a separate copy of the app (different app ID, installed next to the real one, removed afterwards) so no real data was touched: empty copy, "Backup restored, Added: 9", 6 notes with titles and summaries, no audio. The 9 includes 3 hidden deleted-note markers |
+| First run on a real phone (fresh copy) | Welcome and model-choice screens look right; "Skip, set up later" goes straight to an empty list ("No notes yet"). Download, Retry and the microphone step were not seen |
 | Screen reader information (read from the app, TalkBack not run) | Note screen and Settings well labelled; found and fixed two gaps on the list (identical "Play" labels, unnamed search field). First run, dialogs and recording panel not checked |
 | Tiny vs base speech model | One sentence each: base heard "pick up", tiny did not; both heard "Sam" as "the same"; base was about 2.5x slower |
 
-**Not tested** (needs you, a second phone or a fresh install): listening with
-TalkBack turned on (only the information the app gives it was read), kill the
-app mid-download, first-run download with no network, restoring onto a fresh
-install or second phone, low storage, changing the summary model while a summary
-runs, editing while a summary runs.
+**Not tested** (needs you or a second phone): listening with TalkBack turned on
+(only the information the app gives it was read; you chose to skip it), kill the
+app mid-download, the first-run download itself (and with no network), restoring
+onto a second physical phone (the fresh-install test used the same phone), low
+storage, changing the summary model while a summary runs, editing while a
+summary runs.
 
 ## Changed after the phone session
 
@@ -88,8 +91,9 @@ copy of the branch **without** `key.properties`, so they are debug-signed and ca
 be installed over the phone's current app with `adb install -r` (never
 uninstall: it deletes your notes).
 
-- Latest on the phone: `latest-0.2.0-arm64.apk` = `4827547`. It has everything
-  above except the screen reader labels (`e71d57f`). Rebuild to get those.
+- Latest on the phone: `final-4f91404-arm64.apk` = `4f91404`, which has
+  everything above including the screen reader labels (`e71d57f`). A later commit
+  that only changes this document does not need a rebuild.
 - The committed branch builds signed with your upload key, which Android refuses
   to install over the debug-signed app. A store release uses the upload key.
 
@@ -158,10 +162,10 @@ uninstall: it deletes your notes).
 
 1. Review the PR and merge it on GitHub if you are happy. If not, tell me what to
    change.
-2. Rebuild and install the final commit to get the screen reader labels, then try
-   TalkBack yourself (turn it on with the Android shortcut): is the search box
-   announced as "Search notes", are the status messages read while recording, and
-   do the task checkboxes say done or not done.
+2. Optional: try TalkBack yourself (turn it on with the Android shortcut): is the
+   search box announced as "Search notes" (the one thing the audit could not
+   confirm), are the status messages read while recording, and do the task
+   checkboxes say done or not done.
 3. Do the other "Not tested" checks above that only you can do.
 4. Pick the owner-only steps in order: policy hosting first, because it blocks the
    store listing.

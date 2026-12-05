@@ -225,3 +225,18 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
 - BLOCKED (device only): real huggingface.co download, airplane mode, low
   storage, app kill mid-download, system microphone prompt, TalkBack, real 200%
   font and the layouts on hardware were not verified.
+
+### [manager] iOS simulator attempt
+- Raised the iOS deployment target to 15.6 (Podfile and Xcode project); the
+  speech plugin `whisper_ggml` requires it. `pod install` and compilation now
+  succeed.
+- BLOCKED: the iOS simulator build cannot link. `ffmpeg_kit_flutter_new_min`
+  (a dependency of `whisper_ggml`) ships only a device framework, no simulator
+  slice: "Building for 'iOS-simulator', but linking in dylib ... built for 'iOS'".
+  A real iPhone build is not affected, but a simulator build needs the plugin
+  replaced or forked, which is not a safe overnight change.
+- REVIEW: this is also the plugin behind the Kotlin Gradle plugin warning. Dropping
+  `ffmpeg_kit` (we already record 16 kHz mono WAV) would help iOS, size and future
+  Flutter builds. Worth a spike after v1 (check what whisper_ggml needs it for).
+- Workaround for seeing the UI without a device: render real screens to PNG from
+  widget tests (see the UI screenshot harness entry).

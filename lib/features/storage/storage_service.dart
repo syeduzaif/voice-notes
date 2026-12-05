@@ -38,7 +38,6 @@ class ModelFile {
   const ModelFile({
     required this.id,
     required this.label,
-    required this.expectedBytes,
     required this.bytes,
     required this.present,
     required this.isSpeech,
@@ -46,9 +45,6 @@ class ModelFile {
 
   final String id;
   final String label;
-
-  /// Declared download size; null for the speech model (size unverified).
-  final int? expectedBytes;
 
   /// Size on disk; 0 when [present] is false.
   final int bytes;
@@ -122,7 +118,6 @@ class StorageService {
           label: m == selectedSpeech
               ? 'Speech model'
               : 'Speech model (${m.modelName})',
-          expectedBytes: null,
           bytes: size ?? 0,
           present: size != null,
           isSpeech: true,
@@ -137,7 +132,6 @@ class StorageService {
         ModelFile(
           id: summaryId(m),
           label: _summaryLabel(m),
-          expectedBytes: m.bytes,
           bytes: size ?? 0,
           present: size != null,
           isSpeech: false,

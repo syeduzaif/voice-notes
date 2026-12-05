@@ -1,0 +1,18 @@
+{
+  "id": "filler-words",
+  "title": "Email about the workshop",
+  "transcript": "Um, so, okay, I was just thinking, uh, I should probably, you know, email Jordan about the workshop schedule. And, like, maybe ask whether lunch is included.",
+  "expected_summary_keywords": [
+    "Jordan",
+    "workshop",
+    "lunch"
+  ],
+  "expected_tasks": [
+    "Email Jordan about the workshop schedule",
+    "Ask whether lunch is included"
+  ],
+  "must_not_invent": [
+    "registration",
+    "venue"
+  ]
+}

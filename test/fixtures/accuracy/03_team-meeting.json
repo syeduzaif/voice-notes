@@ -1,0 +1,19 @@
+{
+  "id": "team-meeting",
+  "title": "Monday team meeting",
+  "transcript": "For the team meeting on Monday I have to finish the slides, share the draft with Priya, and book the small meeting room.",
+  "expected_summary_keywords": [
+    "meeting",
+    "slides",
+    "Priya"
+  ],
+  "expected_tasks": [
+    "Finish the slides",
+    "Share the draft with Priya",
+    "Book the small meeting room"
+  ],
+  "must_not_invent": [
+    "budget",
+    "tuesday"
+  ]
+}

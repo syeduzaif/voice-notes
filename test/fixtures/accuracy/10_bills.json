@@ -1,0 +1,19 @@
+{
+  "id": "bills",
+  "title": "Bills and savings",
+  "transcript": "I need to pay the electricity bill before the fifteenth, put fifty dollars into the savings jar, and cancel the gym trial.",
+  "expected_summary_keywords": [
+    "electricity",
+    "savings",
+    "gym"
+  ],
+  "expected_tasks": [
+    "Pay the electricity bill before the fifteenth",
+    "Put fifty dollars into the savings jar",
+    "Cancel the gym trial"
+  ],
+  "must_not_invent": [
+    "water bill",
+    "rent"
+  ]
+}

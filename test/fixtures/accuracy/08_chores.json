@@ -1,0 +1,19 @@
+{
+  "id": "chores",
+  "title": "Saturday chores",
+  "transcript": "Saturday chores: vacuum the living room, wash the bedsheets, take out the recycling, and clean the fridge.",
+  "expected_summary_keywords": [
+    "chores",
+    "Saturday"
+  ],
+  "expected_tasks": [
+    "Vacuum the living room",
+    "Wash the bedsheets",
+    "Take out the recycling",
+    "Clean the fridge"
+  ],
+  "must_not_invent": [
+    "laundry service",
+    "garage"
+  ]
+}

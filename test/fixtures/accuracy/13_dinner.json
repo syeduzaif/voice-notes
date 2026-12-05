@@ -1,0 +1,19 @@
+{
+  "id": "dinner",
+  "title": "Dinner tonight",
+  "transcript": "For dinner tonight I will cook pasta with tomato sauce. I need to chop the onions, boil the water, and set the table for four.",
+  "expected_summary_keywords": [
+    "dinner",
+    "pasta",
+    "tomato"
+  ],
+  "expected_tasks": [
+    "Chop the onions",
+    "Boil the water",
+    "Set the table for four"
+  ],
+  "must_not_invent": [
+    "dessert",
+    "wine"
+  ]
+}

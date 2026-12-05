@@ -1,0 +1,16 @@
+{
+  "id": "rain-thought",
+  "title": "Rain thought",
+  "transcript": "I was thinking about how the sound of rain helps me focus. It reminds me of my grandmother's kitchen window. No plans, just a thought.",
+  "expected_summary_keywords": [
+    "rain",
+    "focus",
+    "kitchen"
+  ],
+  "expected_tasks": [],
+  "must_not_invent": [
+    "schedule",
+    "call",
+    "email"
+  ]
+}

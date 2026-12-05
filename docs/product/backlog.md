@@ -32,9 +32,9 @@ Status: [ ] open, [x] done, [?] needs owner decision.
 - [ ] **Optional "restore original transcript".** Needs a v4 column (D-005);
       do it with "Measure quality" if before/after pairs are wanted.
 
-- [ ] **Measure quality.** (PRD v1 build #8; D-015.) A small fixed set of recordings with expected
-      transcripts and tasks, scored in a test or script, so the README and case
-      study can quote real accuracy numbers.
+- [ ] **Measure quality.** (PRD v1 build #8; D-015.) Built: 14 synthetic fixtures and a scorer
+      (docs/qa/accuracy.md). Still to do: the real-model run on the phone, then
+      paste the numbers into the README table.
 - [ ] **Language honesty.** Keep "English first". Revisit Urdu only with a
       measured, usable model.
 - [ ] **Empty and error states.** (Empty states: PRD v1 build #1; errors: #6.) First launch with no notes, failed download,
@@ -45,8 +45,8 @@ Status: [ ] open, [x] done, [?] needs owner decision.
 - [ ] **Visual redesign foundation** (build #1): theme, dark mode, list, note
       screen, empty states. D-010.
 - [ ] **Settings store and screen** (build #2): schema v4. D-012.
-- [ ] **Storage and model management** (build #7): delete models and
-      recordings. D-014.
+- [x] **Storage and model management** (build #7): delete models and
+      recordings. D-014. Built; on-device check still to do.
 - [?] Theme seed vs teal icon (D-010 REVIEW).
 - [?] Default summary model Better vs Quick (D-011 REVIEW).
 

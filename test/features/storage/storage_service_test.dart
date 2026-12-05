@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:voice_notes_local/features/first_run/first_run_controller.dart';
 import 'package:voice_notes_local/features/storage/storage_service.dart';
 import 'package:voice_notes_local/features/summarization/summarizer.dart';
 import 'package:whisper_ggml/whisper_ggml.dart';

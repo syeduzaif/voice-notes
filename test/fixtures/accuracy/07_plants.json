@@ -1,0 +1,16 @@
+{
+  "id": "plants",
+  "title": "Water the plants",
+  "transcript": "Don't forget to water the plants on the balcony.",
+  "expected_summary_keywords": [
+    "plants",
+    "balcony"
+  ],
+  "expected_tasks": [
+    "Water the plants on the balcony"
+  ],
+  "must_not_invent": [
+    "garden",
+    "weekly"
+  ]
+}

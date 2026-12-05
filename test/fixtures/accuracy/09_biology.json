@@ -1,0 +1,19 @@
+{
+  "id": "biology",
+  "title": "Biology study plan",
+  "transcript": "I want to review chapter four of the biology book tonight and make flashcards for the vocabulary list. Also quiz Sam on Friday.",
+  "expected_summary_keywords": [
+    "biology",
+    "flashcards",
+    "Sam"
+  ],
+  "expected_tasks": [
+    "Review chapter four of the biology book",
+    "Make flashcards for the vocabulary list",
+    "Quiz Sam on Friday"
+  ],
+  "must_not_invent": [
+    "chemistry",
+    "exam"
+  ]
+}

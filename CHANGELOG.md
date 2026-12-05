@@ -6,8 +6,7 @@ All notable changes to Voice Notes. Format follows
 
 ## [Unreleased]
 
-Planned for v1.0 but not built yet: storage and model management (feature 7)
-and a fixed accuracy test set (feature 8). See `docs/product/prd-v1.md`.
+Nothing yet. v1.0 features are tracked in `docs/product/prd-v1.md`.
 
 ## [0.2.0] - build 2 (not yet published)
 
@@ -29,6 +28,14 @@ and a fixed accuracy test set (feature 8). See `docs/product/prd-v1.md`.
   (Retry, Continue without it, Type it yourself) on first run, the note screen,
   recording, backup import and export, and app start. Fixed wording; raw error
   text is never shown.
+- Storage screen (Settings, Storage): sizes of the downloaded models, recordings
+  and notes database; delete a downloaded model after a confirm (blocked while a
+  transcription or summary runs; the next summary asks before downloading
+  again); remove unfinished downloads; delete one note's recording and keep its
+  text (note screen menu).
+- Fixed accuracy test set: 14 synthetic notes with expected tasks and keywords,
+  and a scorer (word error rate, summary keywords, fuzzy task match) with a
+  command-line tool, `docs/qa/accuracy.md`. No model result is claimed.
 - Release pipeline: `.github/workflows/release.yml` on `v*` tags, and
   `docs/release/RELEASING.md`.
 

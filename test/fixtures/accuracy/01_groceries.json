@@ -1,0 +1,19 @@
+{
+  "id": "groceries",
+  "title": "Groceries on the way home",
+  "transcript": "I need to pick up milk, eggs and bread on the way home, and I should also buy batteries for the remote.",
+  "expected_summary_keywords": [
+    "milk",
+    "eggs",
+    "bread",
+    "batteries"
+  ],
+  "expected_tasks": [
+    "Pick up milk, eggs and bread",
+    "Buy batteries for the remote"
+  ],
+  "must_not_invent": [
+    "pharmacy",
+    "friday"
+  ]
+}

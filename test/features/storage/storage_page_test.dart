@@ -36,7 +36,6 @@ class _FakeService extends StorageService {
             'summary-qwen05' => 'Summary: Quick',
             _ => 'Summary: Better',
           },
-          expectedBytes: null,
           bytes: models[id] ?? 0,
           present: models.containsKey(id),
           isSpeech: id.startsWith('speech'),
@@ -83,9 +82,11 @@ class _Summarizer implements Summarizer {
 void main() {
   late _FakeService service;
   late AppDatabase db;
+  var summarizerBuilds = 0;
 
   setUp(() {
     service = _FakeService();
+    summarizerBuilds = 0;
     db = AppDatabase.inMemory();
   });
   tearDown(() => db.close());
@@ -111,7 +112,10 @@ void main() {
         storageReportProvider.overrideWith(
           (ref) => report != null ? report() : Future.value(service.report),
         ),
-        summarizerProvider.overrideWithValue(_Summarizer()),
+        summarizerProvider.overrideWith((ref) {
+          summarizerBuilds++;
+          return _Summarizer();
+        }),
       ],
     );
     addTearDown(container.dispose);
@@ -167,6 +171,8 @@ void main() {
     tester,
   ) async {
     final c = await pump(tester);
+    c.read(summarizerProvider);
+    expect(summarizerBuilds, 1);
     await tester.tap(find.byKey(const Key('storage-delete-summary-qwen15')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('storage-confirm')));
@@ -178,7 +184,8 @@ void main() {
     );
     expect(find.textContaining('Not downloaded'), findsNWidgets(2));
     // The summarizer is rebuilt so the next summary re-checks the file.
-    expect(c.exists(summarizerProvider), isFalse);
+    c.read(summarizerProvider);
+    expect(summarizerBuilds, 2);
     await unmount(tester);
   });
 

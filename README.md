@@ -45,8 +45,13 @@ data (see "Screenshots" below). They are not photos of a phone.
 - A Benchmarks screen shows the real-time factor of every transcription so you
   can see how fast your own phone is.
 
-Not built yet: storage and model management (a screen to see and remove models
-and recordings) and the fixed accuracy test set. See "Known limits".
+- Settings > Storage shows what the app uses (models, recordings, notes), deletes a
+  downloaded model after a confirm (it is downloaded again when needed), removes
+  unfinished downloads, and a note's menu can delete just its recording and keep
+  the text.
+- A fixed set of 14 synthetic notes with a scorer for summaries, tasks and word
+  error rate (`docs/qa/accuracy.md`). It is a tool; no model result is in the
+  repo yet.
 
 ## Build and test
 
@@ -194,6 +199,17 @@ voice" for "send the invoice").
 ### Backup
 
 - Export took 814 ms on the same phone (debug build).
+
+### Accuracy on the fixed test set
+
+Not run yet. Fill this table from `dart run tool/score_accuracy.dart` after a
+run on the phone (see `docs/qa/accuracy.md`); until then every cell stays
+"not measured".
+
+| Model | Fixtures | Transcript WER | Summary keywords | Task recall | Invented tasks | Tasks invented on no-task notes |
+|---|---|---|---|---|---|---|
+| Quick (0.5B) | 0 | not measured | not measured | not measured | not measured | not measured |
+| Better (1.5B) | 0 | not measured | not measured | not measured | not measured | not measured |
 
 ### Not measured yet
 

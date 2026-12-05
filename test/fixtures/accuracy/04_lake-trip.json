@@ -1,0 +1,19 @@
+{
+  "id": "lake-trip",
+  "title": "Lake trip packing",
+  "transcript": "We are driving to the lake on Saturday. I have to pack the tent, check the tire pressure, and print the campsite booking.",
+  "expected_summary_keywords": [
+    "lake",
+    "Saturday",
+    "tent"
+  ],
+  "expected_tasks": [
+    "Pack the tent",
+    "Check the tire pressure",
+    "Print the campsite booking"
+  ],
+  "must_not_invent": [
+    "sunday",
+    "hotel"
+  ]
+}

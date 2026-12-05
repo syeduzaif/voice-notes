@@ -422,3 +422,67 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
   run exists in the repo.
 - REVIEW: `docs/store-listing.md` was not edited (it was synced in e21aec4).
 - Contact details: only `[CONTACT EMAIL]` placeholders; no personal details added.
+### [flutter-developer] Features 7 and 8: storage and model management, accuracy test set (branch overnight/product-build)
+- What (7): Settings gets a "Storage and models" row that opens `StoragePage`
+  (`lib/features/storage/`). It shows a total with a stacked bar and a text legend,
+  one row per model (size, "Downloaded" / "Not downloaded" / "In use"), an
+  "Unfinished download" row (`.part` files) with Remove, the recordings total with
+  "n notes have audio", and the notes database size with the note count. Sizes
+  come from `dart:io` only. Delete asks first (names the size, says notes are not
+  affected); Cancel deletes nothing; the button is disabled while any transcription
+  or summary runs. After a delete the summarizer provider is invalidated, so the
+  loaded engine is released and the next summary hits the existing "Download
+  summary model?" dialog (`isReady` is false). Failures show fixed `ErrorCopies`
+  text (`storageReadFailed`, `storageDeleteFailed`, `recordingDeleteFailed`), never
+  the exception. A note with a recording gets a "More options" menu with "Delete
+  recording only" (D-014): confirm with the size, file removed, `audioPath` set to
+  null by `NotesRepository.clearAudio`, transcript, summary and tasks kept, the
+  player disappears.
+- Safety: models are deleted by id (`speech-tiny`, `summary-qwen15`), resolved to
+  the paths the model store reports, never by a path from the UI. A recording is
+  deleted only if it lies inside `<documents>/audio`; anything else is refused and
+  the note keeps its reference. `removePartials` reuses `removeStaleParts` (only
+  `*.part`, skips running downloads). The database and notes are never touched
+  from this screen. No new dependency, permission or network use.
+- What (8): `test/fixtures/accuracy/` holds 14 synthetic notes (2 with no tasks;
+  fictional names, no contact data, checked by a test) with `transcript`,
+  `expected_summary_keywords`, `expected_tasks`, `must_not_invent`. Pure Dart
+  scorer `lib/features/accuracy/accuracy_scorer.dart`: word error rate, summary
+  keyword recall, fuzzy task match (Dice on content words, threshold 0.6, one to
+  one), invented count, forbidden words, no-task failure rule, Markdown row and
+  table with "not measured". `accuracy_fixtures.dart` loads fixtures and result
+  files; `tool/score_accuracy.dart` prints the table for on-phone output.
+  `docs/qa/accuracy.md` explains the rule, the run, and the result file format.
+  README gets a table whose every cell says "not measured". No accuracy number is
+  claimed anywhere.
+- Files: `lib/features/storage/*`, `lib/features/accuracy/*`, `tool/score_accuracy.dart`,
+  `lib/features/notes/data/notes_repository.dart` (countNotes, audioPathOf,
+  clearAudio), `lib/features/notes/ui/note_detail_page.dart` (menu),
+  `lib/features/settings/ui/settings_page.dart` (row), `lib/core/widgets/error_copy.dart`,
+  tests under `test/features/storage/` and `test/features/accuracy/`, docs
+  (`docs/qa/accuracy.md`, README, CHANGELOG, backlog).
+- Checks: see the numbers at the end of this entry. One existing test moved
+  legitimately: `settings_page_test` "Save backup asks for a passphrase" now calls
+  `ensureVisible` because the new Storage row shifts the list.
+- Skills used: flutter-patterns, engineering:testing-strategy, simplify (dropped an
+  unused `expectedBytes` field), code-review (own diff, findings below).
+- REVIEW: no "Download" button on a "Not downloaded" row and no trailing size
+  summary on the Settings row (screens.md 8 and 7 ask for them). The download UI
+  lives in the first-run controller; reusing it in a second full-screen route was
+  not worth the risk overnight. The row says "It downloads when needed" instead.
+- REVIEW: the speech model has no ask-before-download path. `WhisperTranscriber`
+  downloads it silently on the next transcription (existing behavior, also true
+  before first-run downloads). After deleting it, the next recording starts a
+  silent download of about 78 MB. The delete dialog says so. Recommendation: add
+  the same "Download speech model?" dialog before transcription if you want
+  parity with summaries.
+- REVIEW: "Delete recording only" is disabled when the note has no transcript (the
+  text-keeping promise would be empty) and while it transcribes.
+- REVIEW: speech models other than the selected one are listed only when their
+  file exists. Sizes use binary units (Better shows 1.0 GB, matching 1066 MB).
+- REVIEW: scorer threshold 0.6 is strict: true synonyms ("Get milk" for "Buy milk")
+  count as missed plus invented, so scores err low.
+- BLOCKED (cannot verify here): real file sizes and deletes on Android, the
+  speech and summary models actually released after delete, TalkBack on the new
+  screen, and any real model accuracy (fixtures are scored only with canned
+  outputs).

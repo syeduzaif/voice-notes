@@ -262,3 +262,23 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
   used), real device, animations, TalkBack.
 - Skills used: flutter-patterns, engineering:testing-strategy.
 - Checks: dart format, flutter analyze, flutter test --timeout 60s all pass.
+## QA pass 1 (qa-engineer, branch overnight/qa)
+
+- Did: wrote `docs/qa/test-plan.md` (per feature plus the manual phone
+  checklist) and `docs/qa/bugs.md` (QA-001 to QA-008) after reviewing
+  `git diff main...HEAD` by hand (the code-review and security-review skills
+  could not run: session folder is not a git repo). Used engineering:testing-strategy
+  and flutter-patterns for the plan and tests.
+- Added tests only, in `test/qa/`: `late_results_test.dart`,
+  `edit_rules_test.dart`, `first_run_flag_test.dart`, `downloader_edge_test.dart`.
+  Two tests are skipped with `BUG QA-001` (they assert correct behavior).
+- No `lib/` or existing test edited. No data-loss, network, permission or
+  dependency problem found.
+- REVIEW: QA-003 privacy policy no longer matches first run downloads and
+  mentions a re-transcribe feature that does not exist.
+- REVIEW: QA-001 (timing row for a deleted note) and QA-004 (`secure_delete` not
+  set, so "erased" text may linger in free pages) are for the flutter-developer.
+- BLOCKED (device only): see the manual checklist in `docs/qa/test-plan.md`.
+- Suite note: widget tests (notably `first_run_page_test`) were very slow and one
+  timed out at 10 minutes while other flutter processes were running on the
+  machine; see the report for the rerun result.

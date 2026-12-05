@@ -14,18 +14,22 @@ final _firstSentence = RegExp(r'^.*?[.!?](?=\s|$)');
 ///
 /// Order: a title the user set, the first line (first sentence if the line is
 /// long) of the summary, the first words of the transcript, then
-/// "Untitled note".
+/// "Untitled note". Long titles are cut at [maxChars]: the list keeps the
+/// short default, the note screen passes a larger limit because it can wrap.
 String noteTitle({
   required String title,
   required String summary,
   required String transcript,
+  int maxChars = _maxTitleChars,
 }) {
   final own = title.trim();
   if (own.isNotEmpty) return own;
-  return _fromText(summary) ?? _fromText(transcript) ?? untitledNote;
+  return _fromText(summary, maxChars) ??
+      _fromText(transcript, maxChars) ??
+      untitledNote;
 }
 
-String? _fromText(String text) {
+String? _fromText(String text, int maxChars) {
   for (final raw in text.split('\n')) {
     var line = raw
         .replaceFirst(_leadingMarks, '')
@@ -34,18 +38,18 @@ String? _fromText(String text) {
     if (line.isEmpty) continue;
     final sentence = _firstSentence.stringMatch(line);
     if (sentence != null && sentence.length >= 8) line = sentence;
-    return _shorten(line);
+    return _shorten(line, maxChars);
   }
   return null;
 }
 
-String _shorten(String line) {
+String _shorten(String line, int maxChars) {
   // Drop a trailing full stop so "Call the bank." reads as a title.
   final s = line.endsWith('.') ? line.substring(0, line.length - 1) : line;
-  if (s.length <= _maxTitleChars) return s;
-  final cut = s.substring(0, _maxTitleChars);
+  if (s.length <= maxChars) return s;
+  final cut = s.substring(0, maxChars);
   final space = cut.lastIndexOf(' ');
-  final base = space > _maxTitleChars ~/ 2 ? cut.substring(0, space) : cut;
+  final base = space > maxChars ~/ 2 ? cut.substring(0, space) : cut;
   return '$base...';
 }
 

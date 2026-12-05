@@ -196,6 +196,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
       title: note.title,
       summary: note.summary,
       transcript: note.transcript,
+      maxChars: 140,
     );
 
     final hasText =

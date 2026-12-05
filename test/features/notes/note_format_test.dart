@@ -8,6 +8,18 @@ String title({String t = '', String s = '', String tr = ''}) =>
 
 void main() {
   group('noteTitle', () {
+    test('a larger maxChars keeps more of a long first sentence', () {
+      const long =
+          'A to-do list for tomorrow: move the dentist appointment, collect '
+          'the parcel before noon, send the draft to Sam and book weekend '
+          'train tickets.';
+      expect(title(s: long), endsWith('...'));
+      expect(
+        noteTitle(title: '', summary: long, transcript: '', maxChars: 200),
+        long.substring(0, long.length - 1),
+      );
+    });
+
     test('a title the user set wins', () {
       expect(title(t: ' My idea ', s: 'Other', tr: 'x'), 'My idea');
     });

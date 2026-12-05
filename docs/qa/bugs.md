@@ -14,7 +14,7 @@ or first-run flag. No new network call, permission or dependency was found.
 | QA-001 | Low | Fixed | `test/qa/late_results_test.dart` |
 | QA-002 | Low | Fixed | `test/qa/late_results_test.dart`, `note_detail_page_test.dart` |
 | QA-003 | Medium (honesty) | Fixed (policy and listing text updated) | none (docs) |
-| QA-004 | Low | Open | none |
+| QA-004 | Low | Fixed | `test/core/db/app_database_test.dart` (secure_delete) |
 | QA-005 | Low | Open | none |
 | QA-006 | Low | Open | none |
 | QA-007 | Low | Open | none |

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
@@ -340,6 +342,42 @@ void main() {
       final db = AppDatabase.inMemory();
       addTearDown(db.close);
       expect(await db.select(db.appSettings).get(), isEmpty);
+    });
+  });
+  group('secure_delete (QA-004)', () {
+    test('is on for every connection the app opens', () async {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      final row = await db.customSelect('PRAGMA secure_delete').getSingle();
+      expect(row.data.values.single, 1);
+    });
+
+    test('erased note text is not left behind in the database file', () async {
+      final dir = await Directory.systemTemp.createTemp('securedel');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/n.sqlite');
+      final db = AppDatabase.file(file);
+      final repo = NotesRepository(db);
+      const secret = 'zebra-quartz-secret-passphrase-text';
+      final id = await repo.create();
+      await repo.updateTranscript(id, '$secret ${'x' * 3000}');
+      await repo.deleteNote(id);
+      await db.close();
+      final bytes = await file.readAsBytes();
+      expect(String.fromCharCodes(bytes).contains(secret), isFalse);
+    });
+
+    test('upgrading an old database and search work with it on', () async {
+      final raw = _oldDatabase(version: 3)
+        ..execute('PRAGMA secure_delete = ON');
+      final db = AppDatabase(NativeDatabase.opened(raw));
+      addTearDown(db.close);
+      final repo = NotesRepository(db);
+      expect(await db.select(db.notes).get(), hasLength(3));
+      final id = await repo.create(title: 'Fresh');
+      await repo.deleteNote(id);
+      expect(await searchOnce(repo, 'milk'), hasLength(1));
+      expect(await searchOnce(repo, 'Fresh'), isEmpty);
     });
   });
 }

@@ -41,7 +41,7 @@ void main() {
     await repo.create(title: 'Groceries');
     final s = SettingsRepository(db);
     await s.setFirstRunDone();
-    await s.setLanguage(SpikeLanguage.urdu);
+    await s.setLanguage(SpikeLanguage.english);
     const params = KdfParams(memoryKb: 64, iterations: 1);
     final file = await BackupService(db).export('pw', params: params);
     final plain = utf8.decode(await decryptBackup(file, 'pw'));

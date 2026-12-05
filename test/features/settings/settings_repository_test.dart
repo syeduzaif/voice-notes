@@ -34,12 +34,12 @@ void main() {
   test('every key round-trips', () async {
     await repo.setThemeMode(ThemeMode.dark);
     await repo.setSummaryModel(SummaryModel.qwen05);
-    await repo.setLanguage(SpikeLanguage.urdu);
+    await repo.setLanguage(SpikeLanguage.english);
     await repo.setWhisperModel(WhisperModel.small);
     final prefs = await repo.load();
     expect(prefs.themeMode, ThemeMode.dark);
     expect(prefs.summaryModel, SummaryModel.qwen05);
-    expect(prefs.language, SpikeLanguage.urdu);
+    expect(prefs.language, SpikeLanguage.english);
     expect(prefs.whisperModel, WhisperModel.small);
   });
 
@@ -58,6 +58,17 @@ void main() {
       await putRaw(SettingKey.language, 'klingon');
       await putRaw(SettingKey.whisperModel, '{{not a model');
       expect(await repo.load(), AppPreferences.defaults);
+    },
+  );
+
+  test(
+    'a stored Urdu choice from an older version reads back as Auto',
+    () async {
+      await putRaw(SettingKey.language, 'urdu');
+      await repo.setThemeMode(ThemeMode.dark);
+      final prefs = await repo.load();
+      expect(prefs.language, SpikeLanguage.auto);
+      expect(prefs.themeMode, ThemeMode.dark);
     },
   );
 
@@ -104,8 +115,10 @@ void main() {
   });
 
   test('copyWith changes only the given field', () {
-    final next = AppPreferences.defaults.copyWith(language: SpikeLanguage.urdu);
-    expect(next.language, SpikeLanguage.urdu);
+    final next = AppPreferences.defaults.copyWith(
+      language: SpikeLanguage.english,
+    );
+    expect(next.language, SpikeLanguage.english);
     expect(next.themeMode, ThemeMode.system);
     expect(next, isNot(AppPreferences.defaults));
     expect(next.hashCode, isNot(AppPreferences.defaults.hashCode));

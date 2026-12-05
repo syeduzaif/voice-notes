@@ -38,7 +38,7 @@ your phone: no account, no ads, no analytics.
 - Smaller download: the app is about 65 MB.
 
 **Good to know**
-- English works best. Urdu is experimental.
+- English only. Other languages are not supported.
 - The better summary model is a 1.1 GB download. The Quick model is 469 MB.
   Nothing downloads until you tap Download.
 - A forgotten backup passphrase cannot be recovered.

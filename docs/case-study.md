@@ -22,8 +22,8 @@ enough: record, transcribe, summarize, pull out tasks, search, back up.
 - **One developer, one test phone** (motorola edge 2024, Android 14, arm64).
   Everything about speed is a measurement on that phone.
 - **Size.** A store APK that is not absurd, and models the user can choose.
-- **Honesty.** English first, Urdu experimental, because that is what the
-  measurements support.
+- **Honesty.** English only, because that is what the measurements
+  support. Urdu was offered as experimental, then removed (D-017).
 
 ## Decisions and trade-offs
 

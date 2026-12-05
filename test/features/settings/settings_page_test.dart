@@ -152,21 +152,18 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('language opens a sheet with the experimental note', (
-    tester,
-  ) async {
+  testWidgets('language offers Auto and English only', (tester) async {
     final c = await pump(tester);
     await tester.tap(find.byKey(const Key('setting-language')));
     await tester.pumpAndSettle();
     expect(find.text('Auto'), findsWidgets);
     expect(find.text('English'), findsOneWidget);
-    expect(find.text('Urdu (experimental)'), findsOneWidget);
-    expect(find.text('Less accurate. English works best.'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('language-urdu')));
+    expect(find.textContaining('Urdu'), findsNothing);
+    expect(find.byKey(const Key('language-urdu')), findsNothing);
+    await tester.tap(find.byKey(const Key('language-english')));
     await tester.pumpAndSettle();
-    expect(c.read(settingsProvider).language, SpikeLanguage.urdu);
-    expect(find.text('Less accurate. English works best.'), findsNothing);
-    expect(find.text('Urdu (experimental)'), findsOneWidget);
+    expect(c.read(settingsProvider).language, SpikeLanguage.english);
+    expect(find.text('English'), findsOneWidget);
     await unmount(tester);
   });
 

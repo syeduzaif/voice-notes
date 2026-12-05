@@ -134,7 +134,7 @@ void languageSelectionTests() {
     addTearDown(c.dispose);
     expect(c.read(selectedLanguageProvider), SpikeLanguage.auto);
     expect(c.read(selectedLanguageProvider).code, 'auto');
-    c.read(selectedLanguageProvider.notifier).select(SpikeLanguage.urdu);
-    expect(c.read(selectedLanguageProvider).code, 'ur');
+    c.read(selectedLanguageProvider.notifier).select(SpikeLanguage.english);
+    expect(c.read(selectedLanguageProvider).code, 'en');
   });
 }

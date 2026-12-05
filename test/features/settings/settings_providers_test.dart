@@ -119,12 +119,12 @@ void main() {
     });
 
     test('language reaches the transcriber', () async {
-      await SettingsRepository(db).setLanguage(SpikeLanguage.urdu);
+      await SettingsRepository(db).setLanguage(SpikeLanguage.english);
       final c = open();
       c.listen(selectedLanguageProvider, (_, _) {});
       await c.read(settingsProvider.notifier).loaded;
-      expect(c.read(selectedLanguageProvider), SpikeLanguage.urdu);
-      expect(c.read(selectedLanguageProvider).code, 'ur');
+      expect(c.read(selectedLanguageProvider), SpikeLanguage.english);
+      expect(c.read(selectedLanguageProvider).code, 'en');
     });
 
     test('speech model', () async {

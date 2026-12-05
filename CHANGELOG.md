@@ -6,7 +6,13 @@ All notable changes to Voice Notes. Format follows
 
 ## [Unreleased]
 
-Nothing yet. v1.0 features are tracked in `docs/product/prd-v1.md`.
+### Changed
+
+- Removed Urdu from the Transcription language list: it was unreliable and the
+  app is English only. A stored Urdu choice reads back as Auto. Existing Urdu
+  notes still display right to left and can be searched.
+
+v1.0 features are tracked in `docs/product/prd-v1.md`.
 
 ## [0.2.0] - build 2 (not yet published)
 

@@ -18,7 +18,7 @@ depends on Google's current rules; check it in Play Console before relying on it
 > • Private by design. Recording, transcription and summaries run on your
 >   device. No account, no ads, no analytics.
 > • Works offline. After a one-time model download, no internet is needed.
-> • Speech to text, best in English. Urdu is experimental and less accurate.
+> • Speech to text, built for English. Other languages are not supported.
 > • Automatic summary and task list for each note.
 > • Fix mistakes: edit the transcript on the note screen.
 > • Copy or share a note as plain text. You choose what to include.
@@ -33,9 +33,10 @@ depends on Google's current rules; check it in Play Console before relying on it
 > sent.
 
 (Keep the claims to what is verified: on-device, search, encrypted backup, and
-English transcription. Do **not** advertise Urdu as supported: in our spike the
-default model mostly returned English for Urdu or mixed speech, and the larger
-model was too slow to use (see the README results). Summary quality on short or
+English transcription. Do **not** advertise Urdu or any other language: Urdu was
+removed from the language list (D-017) because in our spike the default model
+mostly returned English for Urdu or mixed speech, and the larger model was too
+slow to use (see the README results). Summary quality on short or
 noisy notes is also limited, and it inherits transcription mistakes.)
 
 **Category:** Productivity

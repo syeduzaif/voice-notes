@@ -232,7 +232,7 @@ void settingsAndBackupTests() {
     final settings = SettingsRepository(a);
     await settings.setThemeMode(ThemeMode.dark);
     await settings.setSummaryModel(SummaryModel.qwen05);
-    await settings.setLanguage(SpikeLanguage.urdu);
+    await settings.setLanguage(SpikeLanguage.english);
     await settings.setWhisperModel(WhisperModel.small);
     await settings.setFirstRunDone();
 
@@ -248,7 +248,7 @@ void settingsAndBackupTests() {
       SettingKey.firstRunDone,
       'dark',
       'qwen05',
-      'urdu',
+      'english',
       'small',
       'app_settings',
     ]) {

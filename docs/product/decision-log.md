@@ -239,3 +239,19 @@ Decision:  Not built: task reminders (needs notification permission; REVIEW:
            analytics-based success measures (use hand-counted closed tests).
 Why:       Charter rule 5. Acceptance: no feature in `prd-v1.md` introduces a
            permission or network call. Risks: Some users expect reminders.
+
+## D-017: Remove Urdu from the language list   (2026-12-06, decided by owner)
+Problem:   Urdu was offered as "experimental" but the default model mostly
+           returned English or little text for Urdu speech (README spike
+           results), so the choice promised something the app could not do.
+Options:   (1) keep it labelled experimental; (2) hide the choice, keep the
+           right-to-left display; (3) remove all Urdu handling too.
+Decision:  Option 2. The owner asked to remove Urdu from the app.
+Why:       It makes the product honest and English only. Right-to-left
+           display and search stay because notes already exist in Urdu and
+           removing them would break those notes. A stored Urdu choice reads
+           back as Auto.
+Acceptance: the language sheet shows Auto and English only (widget test); a
+           stored "urdu" value loads as Auto (repository test).
+Risks:     Auto can still detect other languages: unmeasured, not advertised.
+           Option 3 stays open if Urdu text should be unsupported entirely.

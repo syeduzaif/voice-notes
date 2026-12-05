@@ -19,7 +19,6 @@ bool _largeText(BuildContext context) =>
 String _languageLabel(SpikeLanguage l) => switch (l) {
   SpikeLanguage.auto => 'Auto',
   SpikeLanguage.english => 'English',
-  SpikeLanguage.urdu => 'Urdu (experimental)',
 };
 
 String _themeLabel(ThemeMode m) => switch (m) {
@@ -210,9 +209,6 @@ class SettingsPage extends ConsumerWidget {
                         key: Key('language-${l.name}'),
                         value: l,
                         title: Text(_languageLabel(l)),
-                        subtitle: l == SpikeLanguage.urdu
-                            ? const Text('Less accurate. English works best.')
-                            : null,
                       ),
                   ],
                 ),

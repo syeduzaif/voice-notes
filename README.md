@@ -11,7 +11,7 @@ download of the speech and language models from huggingface.co, and it starts
 only when you tap Download.
 
 Flutter, Riverpod, Drift (SQLite), whisper.cpp for speech, llama.cpp for
-summaries. Android first. English first; Urdu is experimental.
+summaries. Android first. English only: Urdu was removed from the language list.
 
 <p>
 <img src="docs/design/actual/notes-populated-light.png" width="23%" alt="Notes list with search, a transcribing note and a failed one">
@@ -26,8 +26,7 @@ data (see "Screenshots" below). They are not photos of a phone.
 ## What the app does today
 
 - Record a note (16 kHz mono WAV) and play it back.
-- Transcribe on the device (Whisper `tiny`, `base` or `small`; Auto, English or
-  Urdu).
+- Transcribe on the device (Whisper `tiny`, `base` or `small`; Auto or English).
 - Summarize on the device into a short summary plus tasks (Qwen2.5 Instruct,
   "Quick" 0.5B or "Better" 1.5B).
 - Tick tasks off. Rename a note, or clear the name to return to the automatic
@@ -163,8 +162,8 @@ time). Download time is excluded.
 Mixed Urdu + English speech was used for the Auto and Urdu runs.
 
 - `tiny` + Auto passed the decision gate (RTF well below 0.7, mostly correct
-  text) and is the default. English is the primary language; Urdu and mixed
-  speech are best effort.
+  text) and is the default. English is the supported language; other
+  languages and mixed speech are best effort and not a feature.
 - `base` + Urdu was slower than real time and produced almost no text. Two
   variables changed at once, so the cause is not isolated.
 - Model sizes on disk: tiny 77,691,713 B, base 147,951,465 B. `small` (~470 MB)
@@ -248,9 +247,11 @@ the store listing (`docs/store-listing.md`) are not set up yet.
 
 ## Known limits
 
-- English first. Urdu transcription is experimental: it mostly comes out in Latin
-  letters or as little text. Searching Urdu text works (tested); display on a
-  real Android Urdu font was not checked.
+- English only. Urdu was removed from the language list (D-017) because it
+  mostly came out in Latin letters or as little text. Auto can still pick up
+  other languages, unmeasured. Existing Urdu notes still display right to left
+  and search works (tested); display on a real Android Urdu font was not
+  checked.
 - Android first. The iOS target is 15.6; the iOS simulator build cannot link
   because `ffmpeg_kit_flutter_new_min` (pulled in by `whisper_ggml`) ships only a
   device framework. A real iPhone build was not tried here, so iOS is

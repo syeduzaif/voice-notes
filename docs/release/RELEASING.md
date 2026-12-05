@@ -82,11 +82,12 @@ To rebuild a bad tag, delete it first (`git push origin :refs/tags/v0.3.0`,
    number of testers for a minimum number of days before production access.
    **Verify** the current numbers in Play Console and start early; it sets the
    calendar.
-3. Host the privacy policy at a public URL (recommended: the portfolio site,
-   `/voice-notes/privacy`, see `docs/store-listing.md`) and replace `[PUBLIC URL]`
-   in `docs/privacy-policy.md`, Settings > About and the store listing.
-4. Put a contact email in `docs/privacy-policy.md` and the listing (`[CONTACT
-   EMAIL]`) and set the policy's effective date.
+3. The privacy policy is hosted on the portfolio site (https://syeduzaif.github.io/voice-notes/privacy/); the address is in
+   the store listing and in `kPrivacyPolicyUrl` (Settings > About). If the policy
+   text changes, change both copies (`docs/privacy-policy.md` here and
+   `src/data/voiceNotesPrivacy.ts` in the portfolio repo) and the effective date.
+4. The contact email and effective date are already in the policy and the
+   listing; check them again before submitting.
 5. Add the four GitHub secrets (section 1). Enable Play App Signing when you
    create the app and upload the `.aab`.
 6. Make the store assets: 512 px icon, 1024x500 feature graphic, at least two

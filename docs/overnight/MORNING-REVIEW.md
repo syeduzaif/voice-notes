@@ -145,9 +145,12 @@ uninstall: it deletes your notes).
 1. Back up the upload keystore and `android/key.properties` (outside the repo).
 2. Add the four GitHub secrets for signed releases (commands in `RELEASING.md`).
 3. Play Console account, closed-testing requirement (check current numbers).
-4. Host the privacy policy at a public URL; fill `[PUBLIC URL]`, `[CONTACT EMAIL]`
-   and the effective date in `docs/privacy-policy.md`, and set
-   `kPrivacyPolicyUrl` in `lib/core/app_info.dart` so Settings shows the link.
+4. **Done on 6 Dec:** the privacy policy is live at
+   https://syeduzaif.github.io/voice-notes/privacy/ (contact
+   syeduzaifamin@gmail.com, effective 6 December 2026), the placeholders are
+   filled and `kPrivacyPolicyUrl` is set, so Settings shows the address. If the
+   policy changes, update both copies: `docs/privacy-policy.md` here and
+   `src/data/voiceNotesPrivacy.ts` in the portfolio repo.
 5. Store assets: feature graphic, at least 2 screenshots; Data safety form.
 6. A second, lower-memory phone test.
 7. The stale-APK story in the case study is a marked gap (not recorded anywhere).

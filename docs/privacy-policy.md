@@ -1,8 +1,8 @@
 # Voice Notes: Privacy Policy
 
-**Effective date:** [DATE YOU PUBLISH]
+**Effective date:** 6 December 2026
 **Developer:** Syed Uzaif
-**Contact:** [CONTACT EMAIL]
+**Contact:** syeduzaifamin@gmail.com
 
 Voice Notes records your voice, turns it into text, and writes a short summary
 and task list. All of that happens **on your phone**. This policy explains what
@@ -101,4 +101,4 @@ and the effective date before that version is released.
 
 ## Contact
 
-Questions about this policy: [CONTACT EMAIL]
+Questions about this policy: syeduzaifamin@gmail.com

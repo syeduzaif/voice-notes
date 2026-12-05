@@ -41,8 +41,8 @@ noisy notes is also limited, and it inherits transcription mistakes.)
 
 **Category:** Productivity
 **Tags (verify names in Console):** Productivity, Notes
-**Contact email:** [CONTACT EMAIL]
-**Privacy policy URL:** [PUBLIC URL] (see "Hosting the policy" below)
+**Contact email:** syeduzaifamin@gmail.com
+**Privacy policy URL:** https://syeduzaif.github.io/voice-notes/privacy/ (live since 6 Dec 2026; see "Hosting the policy" below)
 
 ## Data safety form: draft answers
 
@@ -120,10 +120,10 @@ Done:
 
 Blockers (owner, before submitting):
 
-- [ ] Hosted privacy policy URL (see below); replace `[PUBLIC URL]` and set
-      `kPrivacyPolicyUrl` in `lib/core/app_info.dart` (Settings hides the
-      Privacy policy row while it is empty).
-- [ ] Contact email (`[CONTACT EMAIL]`) and effective date in the policy.
+- [x] Hosted privacy policy URL: https://syeduzaif.github.io/voice-notes/privacy/ (portfolio site, live since 6 Dec 2026).
+      `kPrivacyPolicyUrl` in `lib/core/app_info.dart` is set, so Settings shows it.
+- [x] Contact email (syeduzaifamin@gmail.com, the one on the portfolio site) and effective date
+      (6 December 2026) are in the policy. Update the date if the policy changes.
 - [ ] Add the four signing secrets to GitHub, or upload a locally signed bundle.
 - [ ] Feature graphic, store icon, phone screenshots (see "Assets still to make").
 - [ ] Walk the manual phone checklist in `docs/qa/test-plan.md` (never run on

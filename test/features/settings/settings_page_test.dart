@@ -77,12 +77,22 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('shows no placeholder text for the privacy policy', (
+  test(
+    'the privacy policy address is the https page on the portfolio site',
+    () {
+      final uri = Uri.parse(kPrivacyPolicyUrl);
+      expect(uri.scheme, 'https');
+      expect(uri.host, 'syeduzaif.github.io');
+      expect(uri.path, '/voice-notes/privacy/');
+    },
+  );
+
+  testWidgets('shows the privacy policy address, no placeholder', (
     tester,
   ) async {
     await pump(tester);
     await tester.dragUntilVisible(
-      find.text(kAppVersion),
+      find.text('Open source licenses'),
       find.byType(Scrollable).first,
       const Offset(0, -200),
     );
@@ -92,6 +102,9 @@ void main() {
       find.text('Privacy policy'),
       kPrivacyPolicyUrl.isEmpty ? findsNothing : findsOneWidget,
     );
+    if (kPrivacyPolicyUrl.isNotEmpty) {
+      expect(find.text(kPrivacyPolicyUrl), findsOneWidget);
+    }
     await unmount(tester);
   });
 

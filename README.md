@@ -263,8 +263,8 @@ the store listing (`docs/store-listing.md`) are not set up yet.
   an edit (the recording is, until deleted).
 - Deleted text can remain in free database pages until reused (`secure_delete`
   is not set, QA-004). Other apps cannot read that storage.
-- The privacy policy URL and contact email are placeholders (`[PUBLIC URL]`,
-  `[CONTACT EMAIL]`); the policy draft is in `docs/privacy-policy.md`.
+- The privacy policy is live at https://syeduzaif.github.io/voice-notes/privacy/ (source: `docs/privacy-policy.md`;
+  the two must be kept in step).
 - Not yet checked on a real phone: the latest redesign, first-run downloads,
   TalkBack, the migration from an installed v3 database. See `docs/qa/test-plan.md`.
 

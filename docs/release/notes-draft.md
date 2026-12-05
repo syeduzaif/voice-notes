@@ -44,4 +44,4 @@ your phone: no account, no ads, no analytics.
 - A forgotten backup passphrase cannot be recovered.
 - Android only for now.
 
-Contact: [CONTACT EMAIL]
+Contact: syeduzaifamin@gmail.com

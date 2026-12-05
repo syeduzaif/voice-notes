@@ -17,6 +17,7 @@ import '../notes_providers.dart';
 import '../task_list.dart';
 import '../title_edit.dart';
 import '../transcript_edit.dart';
+import '../../storage/ui/delete_recording.dart';
 import 'delete_note.dart';
 import 'rename_note_dialog.dart';
 import 'share_note_sheet.dart';
@@ -221,6 +222,23 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                   ? () => showShareNoteSheet(context, note)
                   : null,
             ),
+            if (audio != null)
+              PopupMenuButton<String>(
+                key: const Key('note-menu'),
+                tooltip: 'More options',
+                onSelected: (_) =>
+                    confirmAndDeleteRecording(context, ref, noteId),
+                itemBuilder: (_) => [
+                  PopupMenuItem<String>(
+                    key: const Key('delete-recording'),
+                    value: 'delete-recording',
+                    // Nothing would be left to keep without a transcript, and
+                    // the recording is in use while it is transcribed.
+                    enabled: note.transcript.isNotEmpty && !transcribing,
+                    child: const Text('Delete recording only'),
+                  ),
+                ],
+              ),
             IconButton(
               tooltip: 'Delete note',
               icon: const Icon(Icons.delete_outline),

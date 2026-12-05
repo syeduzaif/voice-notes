@@ -177,6 +177,9 @@ void main() {
   testWidgets('Save backup asks for a passphrase', (tester) async {
     await pump(tester);
     await tester.scrollUntilVisible(find.text('Save backup to file'), 200);
+    // The new Storage row moved the list; bring the row fully into view.
+    await tester.ensureVisible(find.text('Save backup to file'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save backup to file'));
     await tester.pumpAndSettle();
     expect(find.text('Repeat passphrase'), findsOneWidget);
@@ -184,6 +187,19 @@ void main() {
     await tester.pumpAndSettle();
     await unmount(tester);
   });
+
+  testWidgets(
+    'Storage row is listed (the screen itself is tested in storage_page_test)',
+    (tester) async {
+      await pump(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('setting-storage')),
+        200,
+      );
+      expect(find.text('Storage and models'), findsOneWidget);
+      await unmount(tester);
+    },
+  );
 
   testWidgets('licenses open the license page', (tester) async {
     await pump(tester);

@@ -183,6 +183,44 @@ class NotesRepository {
     });
   }
 
+  /// Notes that exist (deleted ones hidden), or only those with a recording.
+  Future<int> countNotes({bool withAudioOnly = false}) async {
+    final count = _db.notes.id.count();
+    final live = _db.notes.deletedAt.isNull();
+    final q = _db.selectOnly(_db.notes)
+      ..addColumns([count])
+      ..where(withAudioOnly ? live & _db.notes.audioPath.isNotNull() : live);
+    return (await q.map((r) => r.read(count)).getSingle()) ?? 0;
+  }
+
+  /// The recording path of a live note, or null.
+  Future<String?> audioPathOf(int id) async {
+    final note = await (_db.select(
+      _db.notes,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    return note?.audioPath;
+  }
+
+  /// Forgets the recording of a live note and keeps transcript, summary and
+  /// tasks (D-014). Only when the note still points at [path], so a changed
+  /// note is left alone. Returns whether a row changed.
+  Future<bool> clearAudio(int id, String path) async {
+    final rows =
+        await (_db.update(_db.notes)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  t.deletedAt.isNull() &
+                  t.audioPath.equals(path),
+            ))
+            .write(
+              NotesCompanion(
+                audioPath: const Value(null),
+                updatedAt: Value(_now()),
+              ),
+            );
+    return rows > 0;
+  }
+
   Future<void> addRun({
     required int noteId,
     required String model,

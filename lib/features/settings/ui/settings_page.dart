@@ -5,6 +5,7 @@ import 'package:whisper_ggml/whisper_ggml.dart';
 import '../../../core/app_info.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../backup/backup_actions.dart';
+import '../../storage/ui/storage_page.dart';
 import '../../summarization/summarizer.dart';
 import '../../transcription/benchmarks_page.dart';
 import '../../transcription/transcription_controller.dart';
@@ -112,6 +113,15 @@ class SettingsPage extends ConsumerWidget {
                 subtitle: Text(prefs.whisperModel.modelName),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _pickWhisperModel(context, ref),
+              ),
+              divider,
+              const _Heading('Storage'),
+              ListTile(
+                key: const Key('setting-storage'),
+                title: const Text('Storage and models'),
+                subtitle: const Text('See what is stored and free up space'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => push(const StoragePage()),
               ),
               divider,
               const _Heading('Backup'),

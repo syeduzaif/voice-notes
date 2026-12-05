@@ -140,6 +140,24 @@ abstract final class ErrorCopies {
     message: 'Nothing was imported and your notes are safe. Try again.',
   );
 
+  static const storageReadFailed = ErrorCopy(
+    id: 'storage-read-failed',
+    title: 'Could not read the storage sizes',
+    message: 'Your notes and files were not changed. Try again.',
+  );
+
+  static const storageDeleteFailed = ErrorCopy(
+    id: 'storage-delete-failed',
+    title: 'Could not delete the file',
+    message: 'Nothing else was changed and your notes are safe. Try again.',
+  );
+
+  static const recordingDeleteFailed = ErrorCopy(
+    id: 'recording-delete-failed',
+    title: 'Could not delete the recording',
+    message: 'The recording and the text are still there. Try again.',
+  );
+
   /// Unknown failure: never shows what the exception said.
   static const generic = ErrorCopy(
     id: 'generic',

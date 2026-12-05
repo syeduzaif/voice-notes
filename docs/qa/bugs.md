@@ -15,9 +15,9 @@ or first-run flag. No new network call, permission or dependency was found.
 | QA-002 | Low | Fixed | `test/qa/late_results_test.dart`, `note_detail_page_test.dart` |
 | QA-003 | Medium (honesty) | Fixed (policy and listing text updated) | none (docs) |
 | QA-004 | Low | Fixed | `test/core/db/app_database_test.dart` (secure_delete) |
-| QA-005 | Low | Open | none |
-| QA-006 | Low | Open | none |
-| QA-007 | Low | Open | none |
+| QA-005 | Low | Fixed | `test/features/transcription/stale_parts_test.dart` |
+| QA-006 | Low | Fixed | `test/features/transcription/stale_parts_test.dart` |
+| QA-007 | Low | Fixed | `test/features/summarization/run_guard_test.dart` |
 | QA-008 | Info | Open | none |
 
 ## QA-001 Late result adds a timing row to a deleted note

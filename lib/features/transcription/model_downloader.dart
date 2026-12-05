@@ -60,9 +60,72 @@ class ModelDownloader {
 
   final HttpClient Function() _clientFactory;
 
+  /// Downloads in flight, by destination. A new attempt for the same file
+  /// waits for the previous one to finish its cleanup, so two runs never share
+  /// one `.part` file (QA-005: Cancel, then Download at once).
+  static final Map<String, Future<void>> _inFlight = {};
+
+  /// Deletes leftover `.part` files in [dirs] (a killed download can leave up
+  /// to about 1.1 GB, QA-006). Only names ending in `.part` are touched, never
+  /// a finished model, and never a file a running download is writing. With
+  /// [olderThan], newer files are kept. Returns how many files were removed.
+  static Future<int> removeStaleParts(
+    Iterable<String> dirs, {
+    DateTime? olderThan,
+  }) async {
+    var removed = 0;
+    for (final dir in dirs) {
+      try {
+        final d = Directory(dir);
+        if (!await d.exists()) continue;
+        await for (final e in d.list(followLinks: false)) {
+          if (e is! File || !e.path.endsWith('.part')) continue;
+          final dest = e.path.substring(0, e.path.length - '.part'.length);
+          if (_inFlight.containsKey(dest)) continue;
+          if (olderThan != null &&
+              !(await e.lastModified()).isBefore(olderThan)) {
+            continue;
+          }
+          await e.delete();
+          removed++;
+        }
+      } catch (e) {
+        logd('model', 'stale .part cleanup skipped: ${e.runtimeType}');
+      }
+    }
+    return removed;
+  }
+
   /// Returns [destPath] once a complete file is in place. No-op if it exists
   /// (with exactly [expectedBytes] bytes when given, else any non-empty file).
   Future<String> ensure(
+    Uri uri,
+    String destPath, {
+    int? expectedBytes,
+    DownloadProgress? onProgress,
+    DownloadCancelToken? cancel,
+  }) async {
+    final previous = _inFlight[destPath];
+    final done = Completer<void>();
+    _inFlight[destPath] = done.future;
+    try {
+      if (previous != null) await previous;
+      return await _ensure(
+        uri,
+        destPath,
+        expectedBytes: expectedBytes,
+        onProgress: onProgress,
+        cancel: cancel,
+      );
+    } finally {
+      done.complete();
+      if (identical(_inFlight[destPath], done.future)) {
+        unawaited(_inFlight.remove(destPath));
+      }
+    }
+  }
+
+  Future<String> _ensure(
     Uri uri,
     String destPath, {
     int? expectedBytes,

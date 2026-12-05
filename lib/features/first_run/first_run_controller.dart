@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,6 +72,22 @@ class DeviceModelStore implements ModelStore {
   @override
   Future<String> speechPath(WhisperModel model) =>
       WhisperController().getPath(model);
+}
+
+/// App start: remove `.part` files a killed download left behind (QA-006).
+/// Nothing is downloading yet, so every `.part` in the model folders is stale.
+/// Finished model files are never touched.
+Future<void> cleanStaleModelParts() async {
+  try {
+    final summaryDir = await LlamaSummarizer.defaultModelsDir();
+    final speechFile = await WhisperController().getPath(WhisperModel.tiny);
+    await ModelDownloader.removeStaleParts([
+      summaryDir,
+      File(speechFile).parent.path,
+    ]);
+  } catch (e, st) {
+    loge('model', 'stale .part cleanup failed', e, st);
+  }
 }
 
 final modelStoreProvider = Provider<ModelStore>((ref) => DeviceModelStore());

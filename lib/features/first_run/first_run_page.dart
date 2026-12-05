@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/error_card.dart';
+import '../../core/widgets/error_copy.dart';
 import '../../core/widgets/on_device_cue.dart';
 import '../summarization/summarizer.dart';
+import '../transcription/model_downloader.dart' show ModelDownloadFailure;
 import 'first_run_controller.dart';
 
 const _stepCount = 4;
@@ -501,22 +503,38 @@ class _DownloadState extends ConsumerState<_Download> {
         ),
         if (failedItem != null) ...[
           const SizedBox(height: AppSpace.md),
-          ErrorCard(
-            key: const Key('first-run-error'),
-            title: 'Download stopped',
-            message: downloadFailureMessage(failedItem.failure),
-            actions: [
-              TextButton(
-                key: const Key('first-run-retry'),
-                onPressed: controller.retry,
-                child: const Text('Retry'),
-              ),
-              TextButton(
-                key: const Key('first-run-continue-without'),
-                onPressed: controller.continueWithout,
-                child: const Text('Continue without it'),
-              ),
-            ],
+          Builder(
+            builder: (_) {
+              final copy = downloadErrorCopy(state);
+              final storage =
+                  failedItem.failure == ModelDownloadFailure.storage;
+              final canShrink =
+                  storage && state.summaryModel != SummaryModel.qwen05;
+              return KeyedSubtree(
+                key: const Key('first-run-error'),
+                child: ErrorCard.copy(
+                  copy,
+                  actions: [
+                    TextButton(
+                      key: const Key('first-run-retry'),
+                      onPressed: controller.retry,
+                      child: const Text('Retry'),
+                    ),
+                    if (canShrink)
+                      TextButton(
+                        key: const Key('first-run-choose-smaller'),
+                        onPressed: controller.chooseSmallerModel,
+                        child: const Text('Choose faster summaries'),
+                      ),
+                    TextButton(
+                      key: const Key('first-run-continue-without'),
+                      onPressed: controller.continueWithout,
+                      child: const Text('Continue without it'),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ],
@@ -627,14 +645,9 @@ class _Microphone extends ConsumerWidget {
         ),
         if (denied) ...[
           const SizedBox(height: AppSpace.md),
-          Text(
-            'The microphone is off for now. You can turn it on later in '
-            'Android Settings, under Apps, Voice Notes, Permissions. The app '
-            'works without it, but you cannot record.',
+          KeyedSubtree(
             key: const Key('first-run-mic-denied'),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
+            child: ErrorCard.copy(ErrorCopies.micOff, icon: Icons.mic_off),
           ),
         ],
       ],

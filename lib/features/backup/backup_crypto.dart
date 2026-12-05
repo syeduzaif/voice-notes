@@ -4,9 +4,22 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
+enum BackupCryptoFailure {
+  /// Not a backup file, or its header is damaged.
+  damaged,
+
+  /// The file is intact but the passphrase does not open it (or the body was
+  /// altered: the two cannot be told apart).
+  wrongPassphrase,
+}
+
 class BackupCryptoException implements Exception {
-  BackupCryptoException(this.message);
+  BackupCryptoException(
+    this.message, {
+    this.kind = BackupCryptoFailure.damaged,
+  });
   final String message;
+  final BackupCryptoFailure kind;
   @override
   String toString() => message;
 }
@@ -120,6 +133,7 @@ Future<Uint8List> _decrypt(Uint8List file, String passphrase) async {
   } on SecretBoxAuthenticationError {
     throw BackupCryptoException(
       'Wrong passphrase, or the backup file is damaged.',
+      kind: BackupCryptoFailure.wrongPassphrase,
     );
   }
 }

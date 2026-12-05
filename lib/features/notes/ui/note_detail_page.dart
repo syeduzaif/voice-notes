@@ -6,6 +6,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/text_direction.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_card.dart';
+import '../../../core/widgets/error_copy.dart';
 import '../../../core/widgets/on_device_cue.dart';
 import '../../recording/playback_controller.dart';
 import '../../summarization/summarization_controller.dart';
@@ -429,10 +430,15 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
           ),
         if (failed && !summarizing) ...[
           const SizedBox(height: AppSpace.sm),
-          ErrorCard(
-            title: 'The summary did not finish',
-            message: 'Your transcript is untouched.',
-            actions: [TextButton(onPressed: () => run(), child: Text(label))],
+          ErrorCard.copy(
+            ErrorCopies.summaryFailed,
+            actions: [
+              TextButton(
+                key: const Key('summary-retry'),
+                onPressed: () => run(),
+                child: Text(label),
+              ),
+            ],
           ),
         ] else if (hasTranscript && !summarizing && !_summaryStale) ...[
           const SizedBox(height: AppSpace.sm),
@@ -468,16 +474,25 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
       return const _Progress('Transcribing on this device...');
     }
     if (note.transcript.isNotEmpty) return _BodyText(note.transcript);
-    if (sttStatus == TranscriptionStatus.failed && audio != null) {
-      return ErrorCard(
-        title: 'Transcription failed',
-        message: 'Your recording is safe. Try again.',
+    final failed = sttStatus == TranscriptionStatus.failed;
+    final empty = sttStatus == TranscriptionStatus.empty;
+    if ((failed || empty) && audio != null) {
+      return ErrorCard.copy(
+        failed
+            ? ErrorCopies.transcriptionFailed
+            : ErrorCopies.transcriptionEmpty,
         actions: [
           TextButton(
+            key: const Key('transcription-retry'),
             onPressed: () => ref
                 .read(transcriptionControllerProvider.notifier)
                 .transcribe(note.id, audio),
-            child: const Text('Retry'),
+            child: Text(failed ? 'Retry' : 'Try again'),
+          ),
+          TextButton(
+            key: const Key('transcription-type-it'),
+            onPressed: () => _startEdit(''),
+            child: const Text('Type it yourself'),
           ),
         ],
       );

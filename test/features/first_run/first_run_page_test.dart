@@ -23,6 +23,7 @@ void main() {
   late Directory tmp;
   late FakeDownloader downloader;
   late FakeRecorder recorder;
+  late FakeStorage storage;
   late List<String> events;
   var doneCalls = 0;
 
@@ -32,6 +33,7 @@ void main() {
     downloader = FakeDownloader();
     events = [];
     recorder = FakeRecorder(log: events);
+    storage = FakeStorage();
     doneCalls = 0;
   });
   tearDown(() async {
@@ -50,6 +52,7 @@ void main() {
     modelDownloaderProvider.overrideWithValue(downloader),
     modelStoreProvider.overrideWithValue(FakeStore(tmp.path)),
     recorderServiceProvider.overrideWithValue(recorder),
+    storageProbeProvider.overrideWithValue(storage),
   ];
 
   Future<void> pump(
@@ -316,10 +319,10 @@ void main() {
       await download(tester);
 
       expect(find.byKey(const Key('first-run-error')), findsOneWidget);
-      expect(
-        find.textContaining('Could not reach huggingface.co'),
-        findsOneWidget,
-      );
+      // A network failure is the offline card, with fixed text.
+      expect(find.byKey(const Key('error-offline')), findsOneWidget);
+      expect(find.text('You are offline'), findsOneWidget);
+      expect(find.textContaining('huggingface.co'), findsOneWidget);
       expect(
         find.textContaining('503'),
         findsNothing,
@@ -349,10 +352,72 @@ void main() {
       await pump(tester);
       await toChoice(tester);
       await download(tester);
+      expect(find.byKey(const Key('error-not-enough-space')), findsOneWidget);
+      expect(find.text('Not enough space'), findsOneWidget);
+      // The speech model failed first: its size is named.
+      expect(find.textContaining('about 74 MB free'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('too little free space blocks the download before any bytes', (
+      tester,
+    ) async {
+      storage.free = 300 * 1024 * 1024;
+      await pump(tester);
+      await toChoice(tester);
+      await download(tester);
+      expect(downloader.requests, isEmpty);
+      expect(find.byKey(const Key('error-not-enough-space')), findsOneWidget);
+      // Names what is needed: speech model plus the 1.5B summary model.
+      expect(find.textContaining('about 1.1 GB free'), findsOneWidget);
+      expect(find.byKey(const Key('first-run-retry')), findsOneWidget);
       expect(
-        find.textContaining('Not enough space on this phone'),
+        find.byKey(const Key('first-run-continue-without')),
         findsOneWidget,
       );
+      await unmount(tester);
+    });
+
+    testWidgets('Choose faster summaries returns to the choice screen', (
+      tester,
+    ) async {
+      storage.free = 300 * 1024 * 1024;
+      await pump(tester);
+      await toChoice(tester);
+      await download(tester);
+      await tapKey(tester, 'first-run-choose-smaller');
+      await tester.pump();
+      expect(find.text('Choose summary quality'), findsOneWidget);
+      expect(
+        find.textContaining('Download 5'),
+        findsOneWidget,
+      ); // 0.5B + speech
+      // Room again: the download now goes ahead.
+      storage.free = 5 * 1024 * 1024 * 1024;
+      await download(tester);
+      expect(downloader.requests, isNotEmpty);
+      await unmount(tester);
+    });
+
+    testWidgets('error card is a live region with a readable label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      storage.free = 300 * 1024 * 1024;
+      await pump(tester);
+      await toChoice(tester);
+      await download(tester);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'^Not enough space[\s\S]*This needs about'),
+        ),
+        findsOneWidget,
+      );
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('^Not enough space')),
+      );
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      handle.dispose();
       await unmount(tester);
     });
 

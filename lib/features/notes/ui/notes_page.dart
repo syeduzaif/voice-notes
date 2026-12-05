@@ -7,9 +7,11 @@ import '../../../core/text_direction.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_card.dart';
+import '../../../core/widgets/error_copy.dart';
 import '../../../core/widgets/on_device_cue.dart';
 import '../../recording/playback_controller.dart';
 import '../../recording/recording_controller.dart';
+import '../../recording/ui/recording_error_sheet.dart';
 import '../../recording/ui/recording_panel.dart';
 import '../../settings/ui/settings_page.dart';
 import '../../transcription/transcription_controller.dart';
@@ -28,21 +30,19 @@ class NotesPage extends ConsumerWidget {
     final query = ref.watch(searchQueryProvider);
     final recording = status == RecordingStatus.recording;
 
-    ref.listen(recordingControllerProvider, (_, next) {
-      final message = switch (next) {
-        RecordingStatus.permissionDenied =>
-          'Microphone permission is needed to record.',
-        RecordingStatus.failed => 'Recording failed. Please try again.',
-        _ => null,
-      };
-      if (message != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-    });
-
     void toggleRecording() =>
         ref.read(recordingControllerProvider.notifier).toggle();
+
+    ref.listen(recordingControllerProvider, (_, next) {
+      final copy = recordingErrorCopy(next);
+      if (copy == null) return;
+      showRecordingErrorSheet(
+        context,
+        copy,
+        // A failed save cannot be retried by recording again.
+        onRetry: next == RecordingStatus.saveFailed ? null : toggleRecording,
+      );
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -70,9 +70,8 @@ class NotesPage extends ConsumerWidget {
             ),
             error: (_, _) => Padding(
               padding: const EdgeInsets.all(AppSpace.md),
-              child: ErrorCard(
-                title: 'Could not load your notes',
-                message: 'Your notes are not deleted.',
+              child: ErrorCard.copy(
+                ErrorCopies.notesLoadFailed,
                 actions: [
                   TextButton(
                     onPressed: () => ref.invalidate(notesProvider),
@@ -290,14 +289,17 @@ class _NoteRow extends ConsumerWidget {
           ),
         ],
       );
-    } else if (job == TranscriptionStatus.failed) {
+    } else if (job == TranscriptionStatus.failed ||
+        job == TranscriptionStatus.empty) {
       status = Row(
         children: [
           Icon(Icons.error_outline, size: 16, color: cs.error),
           const SizedBox(width: AppSpace.xs),
           Expanded(
             child: Text(
-              'Transcription failed. Tap to retry.',
+              job == TranscriptionStatus.failed
+                  ? 'Transcription failed. Open the note to retry.'
+                  : 'No speech was found. Open the note to try again.',
               style: theme.textTheme.bodyMedium?.copyWith(color: cs.error),
             ),
           ),

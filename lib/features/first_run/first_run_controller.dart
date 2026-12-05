@@ -7,6 +7,7 @@ import 'package:whisper_ggml/whisper_ggml.dart';
 
 import '../../core/db/app_database.dart';
 import '../../core/log.dart';
+import '../../core/widgets/error_copy.dart';
 import '../recording/recording_controller.dart';
 import '../settings/data/settings_repository.dart';
 import '../settings/settings_providers.dart';
@@ -90,6 +91,47 @@ Future<void> cleanStaleModelParts() async {
   }
 }
 
+/// Free space where the models go. `null` when it cannot be read; the
+/// download then simply starts and a full disk is reported when it happens.
+abstract class StorageProbe {
+  Future<int?> freeBytes(String path);
+}
+
+/// "Available" column of `df -k` output for one path, in bytes; null when the
+/// text is not recognised.
+int? parseDfFreeBytes(String output) {
+  final lines = output.trim().split('\n');
+  if (lines.length < 2) return null;
+  final cols = lines.last.trim().split(RegExp(r'\s+'));
+  if (cols.length < 4) return null;
+  final kb = int.tryParse(cols[3]);
+  return kb == null ? null : kb * 1024;
+}
+
+/// Reads free space with the system `df`: no plugin, no permission. Any
+/// problem (no `df`, a platform that forbids processes) gives null.
+class DfStorageProbe implements StorageProbe {
+  @override
+  Future<int?> freeBytes(String path) async {
+    try {
+      // The folder may not exist yet: ask about the nearest existing parent.
+      var dir = Directory(path);
+      while (!await dir.exists() && dir.parent.path != dir.path) {
+        dir = dir.parent;
+      }
+      final r = await Process.run('df', [
+        '-k',
+        dir.path,
+      ]).timeout(const Duration(seconds: 5));
+      return r.exitCode == 0 ? parseDfFreeBytes('${r.stdout}') : null;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+final storageProbeProvider = Provider<StorageProbe>((ref) => DfStorageProbe());
+
 final modelStoreProvider = Provider<ModelStore>((ref) => DeviceModelStore());
 
 final modelDownloaderProvider = Provider<ModelDownloader>(
@@ -144,6 +186,7 @@ class FirstRunState {
     this.cancelled = false,
     this.micDenied = false,
     this.finished = false,
+    this.spaceNeeded,
   });
 
   final FirstRunStep step;
@@ -160,6 +203,10 @@ class FirstRunState {
   /// The flag is saved and the flow can hand over to the notes list.
   final bool finished;
 
+  /// Bytes the failed download still needs, set when the failure is lack of
+  /// space (the card names it).
+  final int? spaceNeeded;
+
   bool get downloading => items.any((i) => i.status == DownloadStatus.running);
   bool get failed => items.any((i) => i.status == DownloadStatus.failed);
   bool get allDone =>
@@ -175,6 +222,8 @@ class FirstRunState {
     bool? cancelled,
     bool? micDenied,
     bool? finished,
+    int? spaceNeeded,
+    bool clearSpaceNeeded = false,
   }) => FirstRunState(
     step: step ?? this.step,
     summaryModel: summaryModel ?? this.summaryModel,
@@ -182,6 +231,7 @@ class FirstRunState {
     cancelled: cancelled ?? this.cancelled,
     micDenied: micDenied ?? this.micDenied,
     finished: finished ?? this.finished,
+    spaceNeeded: clearSpaceNeeded ? null : (spaceNeeded ?? this.spaceNeeded),
   );
 }
 
@@ -254,6 +304,19 @@ class FirstRunController extends Notifier<FirstRunState> {
     );
   }
 
+  /// After "not enough space": back to the choice screen with the smaller
+  /// summary model selected, nothing downloaded yet.
+  void chooseSmallerModel() {
+    if (state.step != FirstRunStep.download || state.downloading) return;
+    _run++;
+    state = state.copyWith(
+      step: FirstRunStep.choice,
+      summaryModel: SummaryModel.qwen05,
+      items: const [],
+      clearSpaceNeeded: true,
+    );
+  }
+
   /// After a failure: carry on without the missing file(s).
   void continueWithout() {
     if (state.step != FirstRunStep.download || state.downloading) return;
@@ -301,6 +364,35 @@ class FirstRunController extends Notifier<FirstRunState> {
     final model = state.summaryModel;
     final store = ref.read(modelStoreProvider);
     final downloader = ref.read(modelDownloaderProvider);
+
+    // Not enough room: say so before a single byte is requested.
+    final needed = [
+      for (final i in state.items)
+        if (i.status != DownloadStatus.done)
+          i.id == 'speech' ? kSpeechModelApproxBytes : model.bytes,
+    ].fold(0, (a, b) => a + b);
+    final probeDir = File(await store.summaryPath(model)).parent.path;
+    final free = await ref.read(storageProbeProvider).freeBytes(probeDir);
+    if (!ref.mounted || run != _run) return;
+    if (free != null && needed > 0 && free < needed) {
+      final first = state.items.firstWhere(
+        (i) => i.status != DownloadStatus.done,
+      );
+      state = state.copyWith(
+        spaceNeeded: needed,
+        items: [
+          for (final i in state.items)
+            i.id == first.id
+                ? i.copyWith(
+                    status: DownloadStatus.failed,
+                    failure: ModelDownloadFailure.storage,
+                  )
+                : i,
+        ],
+      );
+      return;
+    }
+    state = state.copyWith(clearSpaceNeeded: true);
 
     bool current() => ref.mounted && run == _run && !token.isCancelled;
 
@@ -360,6 +452,13 @@ class FirstRunController extends Notifier<FirstRunState> {
         final kind = e is ModelDownloadException
             ? e.kind
             : ModelDownloadFailure.other;
+        if (kind == ModelDownloadFailure.storage && current()) {
+          state = state.copyWith(
+            spaceNeeded: item.id == 'speech'
+                ? kSpeechModelApproxBytes
+                : model.bytes,
+          );
+        }
         update(
           item.id,
           (i) => i.copyWith(status: DownloadStatus.failed, failure: kind),
@@ -375,15 +474,21 @@ final firstRunControllerProvider =
       FirstRunController.new,
     );
 
-/// User-facing text for a failed download. Never raw exception text.
-String downloadFailureMessage(ModelDownloadFailure? kind) => switch (kind) {
-  ModelDownloadFailure.network =>
-    'Could not reach huggingface.co. Check your connection, then try again.',
-  ModelDownloadFailure.storage =>
-    'Not enough space on this phone. Free some space, then try again.',
-  ModelDownloadFailure.server =>
-    'The download server had a problem. Try again in a little while.',
-  ModelDownloadFailure.incomplete =>
-    'The download was cut off, so the file was thrown away. Try again.',
-  _ => 'The download did not finish. Try again.',
-};
+/// The card for a failed download. Fixed text only, never the exception. A
+/// network failure is shown as offline; running out of space names the size.
+ErrorCopy downloadErrorCopy(FirstRunState state) {
+  final kind = state.items
+      .where((i) => i.status == DownloadStatus.failed)
+      .firstOrNull
+      ?.failure;
+  final needed = state.spaceNeeded;
+  return switch (kind) {
+    ModelDownloadFailure.network => ErrorCopies.offline,
+    ModelDownloadFailure.storage when needed != null =>
+      ErrorCopies.notEnoughSpace(
+        needed,
+        canChooseQuick: state.summaryModel != SummaryModel.qwen05,
+      ),
+    _ => ErrorCopies.downloadFailed,
+  };
+}

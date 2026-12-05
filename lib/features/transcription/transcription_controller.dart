@@ -53,7 +53,14 @@ final transcriberProvider = Provider<Transcriber>(
   ),
 );
 
-enum TranscriptionStatus { running, failed }
+enum TranscriptionStatus {
+  running,
+  failed,
+
+  /// The engine finished but heard no speech. The note and its audio are kept;
+  /// the note screen offers Try again and typing the text.
+  empty,
+}
 
 /// Per-note transcription state. A note absent from the map is idle: either
 /// transcribed already or never started.
@@ -84,6 +91,12 @@ class TranscriptionController extends Notifier<Map<int, TranscriptionStatus>> {
       );
       if (!ref.mounted) return;
       final repo = ref.read(notesRepositoryProvider);
+      if (result.text.trim().isEmpty) {
+        // Nothing to store and no timing row: only a result that reached the
+        // note is logged (QA-001).
+        state = {...state, noteId: TranscriptionStatus.empty};
+        return;
+      }
       final stored = await repo.fillTranscript(noteId, result.text);
       // Not stored: the note was deleted or already has text (the user's).
       // Then no timing row either (QA-001): delete promises none remain.

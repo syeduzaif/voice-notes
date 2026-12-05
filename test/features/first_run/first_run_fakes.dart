@@ -79,3 +79,16 @@ class FakeRecorder implements RecorderService {
   @override
   Future<void> dispose() async {}
 }
+
+/// Free space is whatever the test says; null means "cannot be read".
+class FakeStorage implements StorageProbe {
+  FakeStorage([this.free]);
+  int? free;
+  final paths = <String>[];
+
+  @override
+  Future<int?> freeBytes(String path) async {
+    paths.add(path);
+    return free;
+  }
+}

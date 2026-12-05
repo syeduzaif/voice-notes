@@ -35,6 +35,7 @@ void main() {
         modelDownloaderProvider.overrideWithValue(downloader),
         modelStoreProvider.overrideWithValue(FakeStore(tmp.path)),
         recorderServiceProvider.overrideWithValue(recorder),
+        storageProbeProvider.overrideWithValue(FakeStorage()),
       ],
     );
     // A live listener, as the page has.
@@ -193,11 +194,25 @@ void main() {
       expect(state().step, FirstRunStep.microphone);
     });
 
-    test('messages never contain raw error text', () {
+    test('cards never contain raw error text', () {
       for (final k in [...ModelDownloadFailure.values, null]) {
-        final m = downloadFailureMessage(k);
-        expect(m, isNot(contains('Exception')));
-        expect(m, endsWith('.'));
+        final s = FirstRunState(
+          spaceNeeded: 1 << 30,
+          items: [
+            DownloadItem(
+              id: 'summary',
+              label: 'x',
+              status: DownloadStatus.failed,
+              failure: k,
+            ),
+          ],
+        );
+        final c = downloadErrorCopy(s);
+        for (final t in [c.title, c.message]) {
+          expect(t, isNot(contains('Exception')));
+          expect(t, isNot(contains('/')));
+        }
+        expect(c.message, endsWith('.'));
       }
     });
   });

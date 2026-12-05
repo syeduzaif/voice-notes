@@ -254,12 +254,42 @@ void main() {
       audio: '/tmp/a.wav',
     );
     await pumpPage(tester);
-    expect(find.byTooltip('Play'), findsOneWidget);
-    await tester.tap(find.byTooltip('Play'));
+    expect(
+      find.byTooltip('Play recording: hello there friend'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Play recording: hello there friend'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Stop'), findsOneWidget);
+    expect(find.byTooltip('Stop playback'), findsOneWidget);
     await unmount(tester);
   });
+
+  testWidgets(
+    'each row names its own recording, and the search field has a name',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await addNote(tester, transcript: 'first note here', audio: '/tmp/a.wav');
+      await addNote(
+        tester,
+        transcript: 'second note here',
+        audio: '/tmp/b.wav',
+      );
+      await pumpPage(tester);
+      // Two rows must not both announce just "Play".
+      expect(find.byTooltip('Play recording: first note here'), findsOneWidget);
+      expect(
+        find.byTooltip('Play recording: second note here'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(
+        tester.getSemantics(find.byKey(const Key('search-field'))).label,
+        contains('Search notes'),
+      );
+      handle.dispose();
+      await unmount(tester);
+    },
+  );
 
   testWidgets('every icon button has a tooltip and is exposed to semantics', (
     tester,

@@ -218,29 +218,34 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
       ),
       child: ValueListenableBuilder<TextEditingValue>(
         valueListenable: _controller,
-        builder: (context, value, _) => TextField(
-          key: const Key('search-field'),
-          controller: _controller,
-          textInputAction: TextInputAction.search,
-          onChanged: ref.read(searchQueryProvider.notifier).set,
-          decoration: InputDecoration(
-            hintText: 'Search notes',
-            filled: true,
-            fillColor: cs.surfaceContainerHigh,
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: value.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear search',
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _controller.clear();
-                      ref.read(searchQueryProvider.notifier).set('');
-                    },
-                  ),
-            border: pill(BorderSide.none),
-            enabledBorder: pill(BorderSide.none),
-            focusedBorder: pill(BorderSide(color: cs.primary, width: 2)),
+        builder: (context, value, _) => Semantics(
+          // An empty field's hint is not always read by screen readers, so
+          // name the field explicitly.
+          label: 'Search notes',
+          child: TextField(
+            key: const Key('search-field'),
+            controller: _controller,
+            textInputAction: TextInputAction.search,
+            onChanged: ref.read(searchQueryProvider.notifier).set,
+            decoration: InputDecoration(
+              hintText: 'Search notes',
+              filled: true,
+              fillColor: cs.surfaceContainerHigh,
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: value.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _controller.clear();
+                        ref.read(searchQueryProvider.notifier).set('');
+                      },
+                    ),
+              border: pill(BorderSide.none),
+              enabledBorder: pill(BorderSide.none),
+              focusedBorder: pill(BorderSide(color: cs.primary, width: 2)),
+            ),
           ),
         ),
       ),
@@ -365,7 +370,9 @@ class _NoteRow extends ConsumerWidget {
                   ),
                   if (path != null)
                     IconButton(
-                      tooltip: playing == path ? 'Stop' : 'Play',
+                      tooltip: playing == path
+                          ? 'Stop playback'
+                          : 'Play recording: $title',
                       icon: Icon(
                         playing == path ? Icons.stop : Icons.play_arrow,
                       ),

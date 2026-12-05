@@ -471,6 +471,12 @@ void main() {
     ) async {
       await openWith(tester, transcript: 'call the bank tomorrow morning');
       expect(find.byKey(const Key('note-title')), findsOneWidget);
+      // The title wraps instead of being cut, so large fonts show all of it.
+      final titleText = tester.widget<Text>(
+        find.byKey(const Key('note-title')),
+      );
+      expect(titleText.maxLines, isNull);
+      expect(titleText.overflow, isNull);
       await tester.tap(find.byKey(const Key('rename-title')));
       await tester.pumpAndSettle();
 

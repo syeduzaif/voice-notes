@@ -276,8 +276,6 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                         child: Text(
                           title,
                           key: const Key('note-title'),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
                           textDirection: contentDirection(title),
                           style: theme.textTheme.headlineSmall?.copyWith(
                             color: cs.onSurface,

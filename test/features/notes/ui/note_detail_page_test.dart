@@ -288,7 +288,7 @@ void main() {
 
     expect(shared, hasLength(1));
     expect(shared.single, contains('Summary\nBuy milk.'));
-    expect(shared.single, contains('Tasks\n- Buy milk'));
+    expect(shared.single, contains('Tasks\n- [ ] Buy milk'));
     expect(shared.single, isNot(contains('Transcript')));
     await unmount(tester);
   });
@@ -355,7 +355,7 @@ void main() {
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
     expect(top('Summary'), lessThan(top('Tasks')));
     expect(top('Tasks'), lessThan(top('Transcript')));
-    expect(find.text('\u2022 Buy milk'), findsOneWidget);
+    expect(find.text('Buy milk'), findsOneWidget);
     expect(find.text('Summarized on this device'), findsOneWidget);
     await unmount(tester);
   });
@@ -444,5 +444,295 @@ void main() {
     // The summary quality choice moved to Settings (feature 2).
     expect(find.byTooltip('Summary quality'), findsNothing);
     await unmount(tester);
+  });
+
+  Future<void> pause(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<Note> storedNote(WidgetTester tester) async =>
+      (await tester.runAsync(() => db.select(db.notes).getSingle()))!;
+
+  group('renaming', () {
+    testWidgets('the pencil opens the dialog and Save shows the new title', (
+      tester,
+    ) async {
+      await openWith(tester, transcript: 'call the bank tomorrow morning');
+      expect(find.byKey(const Key('note-title')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('rename-title')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rename note'), findsOneWidget);
+      expect(find.text('0/100'), findsOneWidget);
+      expect(
+        find.text('Leave empty to use the first words of the note'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const Key('rename-field')),
+        ' Bank day ',
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      await pause(tester);
+
+      expect((await storedNote(tester)).title, 'Bank day');
+      expect(
+        tester.widget<Text>(find.byKey(const Key('note-title'))).data,
+        'Bank day',
+      );
+      await unmount(tester);
+    });
+
+    testWidgets(
+      'the field starts with the stored title; clearing derives again',
+      (tester) async {
+        await openWith(tester, transcript: 'call the bank tomorrow morning');
+        await tester.runAsync(() => repo.renameNote(noteId, 'Bank day'));
+        await pause(tester);
+
+        await tester.tap(find.byKey(const Key('rename-title')));
+        await tester.pumpAndSettle();
+        final field = tester.widget<TextField>(
+          find.byKey(const Key('rename-field')),
+        );
+        expect(field.controller!.text, 'Bank day');
+        await tester.enterText(find.byKey(const Key('rename-field')), '   ');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+        await pause(tester);
+
+        expect((await storedNote(tester)).title, '');
+        expect(
+          tester.widget<Text>(find.byKey(const Key('note-title'))).data,
+          'call the bank tomorrow morning',
+        );
+        await unmount(tester);
+      },
+    );
+
+    testWidgets('over 100 characters shows the limit and disables Save', (
+      tester,
+    ) async {
+      await openWith(tester, transcript: 'call the bank tomorrow morning');
+      await tester.tap(find.byKey(const Key('rename-title')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('rename-field')), 'a' * 101);
+      await tester.pump();
+
+      expect(find.text('Titles can be up to 100 characters'), findsOneWidget);
+      expect(find.text('101/100'), findsOneWidget);
+      final save = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Save'),
+      );
+      expect(save.onPressed, isNull);
+
+      await tester.enterText(find.byKey(const Key('rename-field')), 'a' * 100);
+      await tester.pump();
+      expect(find.text('Titles can be up to 100 characters'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('Cancel writes nothing', (tester) async {
+      await openWith(tester, transcript: 'call the bank tomorrow morning');
+      await tester.tap(find.byKey(const Key('rename-title')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('rename-field')), 'Nope');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect((await storedNote(tester)).title, '');
+      await unmount(tester);
+    });
+
+    testWidgets('a long title at 200% text does not overflow', (tester) async {
+      await openWith(
+        tester,
+        transcript: 'call the bank tomorrow morning',
+        textScale: 2,
+      );
+      await tester.runAsync(() => repo.renameNote(noteId, 'w' * 100));
+      await pause(tester);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+  });
+
+  group('ticking tasks', () {
+    testWidgets('tap ticks a task, it persists and shows as done', (
+      tester,
+    ) async {
+      await openWith(
+        tester,
+        transcript: 'buy milk and call the bank tomorrow',
+        summary: 'Errands.',
+        tasks: ['Buy milk', 'Call the bank'],
+      );
+      expect(find.text('0 of 2 done'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('task-1')));
+      await tester.pumpAndSettle();
+      await pause(tester);
+
+      expect((await storedNote(tester)).tasks, 'Buy milk\n[x] Call the bank');
+      expect(find.text('1 of 2 done'), findsOneWidget);
+      final struck = tester.widget<Text>(find.text('Call the bank'));
+      final style = DefaultTextStyle.of(
+        tester.element(find.text('Call the bank')),
+      ).style;
+      expect(style.decoration, TextDecoration.lineThrough);
+      expect(struck.data, 'Call the bank');
+      expect(
+        tester.getSemantics(find.byKey(const Key('task-1'))),
+        matchesSemantics(
+          label: 'Call the bank, done',
+          hasCheckedState: true,
+          isChecked: true,
+          hasTapAction: true,
+        ),
+      );
+
+      // Remount from the database: the tick is still there.
+      await unmount(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            summarizerProvider.overrideWithValue(summarizer),
+            playerServiceProvider.overrideWithValue(_FakePlayer()),
+          ],
+          child: MaterialApp(home: NoteDetailPage(noteId: noteId)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pause(tester);
+      expect(find.text('1 of 2 done'), findsOneWidget);
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.descendant(
+                of: find.byKey(const Key('task-1')),
+                matching: find.byType(CheckboxListTile),
+              ),
+            )
+            .value,
+        isTrue,
+      );
+      await unmount(tester);
+    });
+
+    testWidgets('tapping again unticks and restores the stored line', (
+      tester,
+    ) async {
+      await openWith(
+        tester,
+        transcript: 'buy milk and call the bank tomorrow',
+        summary: 'Errands.',
+        tasks: ['Buy milk', 'Call the bank'],
+      );
+      await tester.tap(find.byKey(const Key('task-0')));
+      await tester.pumpAndSettle();
+      await pause(tester);
+      await tester.tap(find.byKey(const Key('task-0')));
+      await tester.pumpAndSettle();
+      await pause(tester);
+      expect((await storedNote(tester)).tasks, 'Buy milk\nCall the bank');
+      expect(find.text('0 of 2 done'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('rows are at least 56 dp high', (tester) async {
+      await openWith(
+        tester,
+        transcript: 'buy milk and call the bank tomorrow',
+        summary: 'Errands.',
+        tasks: ['Buy milk'],
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('task-0'))).height,
+        greaterThanOrEqualTo(56),
+      );
+      await unmount(tester);
+    });
+
+    testWidgets('Summarize again asks first when tasks are ticked', (
+      tester,
+    ) async {
+      await openWith(
+        tester,
+        transcript: 'buy milk and call the bank tomorrow',
+        summary: 'Errands.',
+        tasks: ['Buy milk', 'Call the bank'],
+      );
+      await tester.tap(find.byKey(const Key('task-0')));
+      await tester.pumpAndSettle();
+      await pause(tester);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Summarize again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Summarize again?'), findsOneWidget);
+      expect(
+        find.text('This replaces the summary and clears ticked tasks.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(summarizer.calls, 0);
+      expect((await storedNote(tester)).tasks, '[x] Buy milk\nCall the bank');
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Summarize again'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Summarize'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(summarizer.calls, 1);
+      expect((await storedNote(tester)).tasks, 'Fresh task');
+      expect(find.text('0 of 1 done'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('no confirmation when nothing is ticked', (tester) async {
+      await openWith(
+        tester,
+        transcript: 'buy milk and call the bank tomorrow',
+        summary: 'Errands.',
+        tasks: ['Buy milk'],
+      );
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Summarize again'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+      expect(find.text('Summarize again?'), findsNothing);
+      expect(summarizer.calls, 1);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      await unmount(tester);
+    });
+
+    testWidgets('Urdu tasks start-align and tick', (tester) async {
+      await openWith(
+        tester,
+        transcript: 'buy milk and call the bank tomorrow',
+        summary: 'Errands.',
+        tasks: [
+          '\u062F\u0648\u062F\u06BE \u062E\u0631\u06CC\u062F\u0646\u0627',
+        ],
+      );
+      await tester.tap(find.byKey(const Key('task-0')));
+      await tester.pumpAndSettle();
+      await pause(tester);
+      expect((await storedNote(tester)).tasks, startsWith('[x] \u062F\u0648'));
+      await unmount(tester);
+    });
   });
 }

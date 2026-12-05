@@ -10,10 +10,14 @@ import '../../../core/widgets/on_device_cue.dart';
 import '../../recording/playback_controller.dart';
 import '../../summarization/summarization_controller.dart';
 import '../../transcription/transcription_controller.dart';
+import '../data/notes_repository.dart' show TaskTickResult;
 import '../note_format.dart';
 import '../notes_providers.dart';
+import '../task_list.dart';
+import '../title_edit.dart';
 import '../transcript_edit.dart';
 import 'delete_note.dart';
+import 'rename_note_dialog.dart';
 import 'share_note_sheet.dart';
 
 class NoteDetailPage extends ConsumerStatefulWidget {
@@ -138,6 +142,40 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
     );
   }
 
+  Future<void> _rename(Note note) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final text = await showRenameNoteDialog(context, note.title);
+    if (text == null || !mounted) return;
+    // Unchanged (or clearing an already derived title) writes nothing.
+    if (!titleChanged(stored: note.title, text: text)) return;
+    final saved = await ref
+        .read(notesRepositoryProvider)
+        .renameNote(noteId, text);
+    if (!saved && mounted) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not rename. The note was deleted.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleTask(Note note, int index, bool done) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await ref
+        .read(notesRepositoryProvider)
+        .setTaskDone(noteId, index, done, expected: note.tasks);
+    // The note stream already shows whatever is stored now; on a conflict
+    // (a new summary arrived) tell the user why the tick did not stick.
+    if (result == TaskTickResult.conflict && mounted) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('The tasks changed. Tick the task again.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final note = ref.watch(noteProvider(noteId)).value;
@@ -150,7 +188,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
 
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final tasks = note.tasks.isEmpty ? <String>[] : note.tasks.split('\n');
+    final tasks = parseTasks(note.tasks);
     final audio = note.audioPath;
     final title = noteTitle(
       title: note.title,
@@ -209,14 +247,31 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 AppSpace.fabClearance,
               ),
               children: [
-                Text(
-                  title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: contentDirection(title),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: cs.onSurface,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.xs),
+                        child: Text(
+                          title,
+                          key: const Key('note-title'),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          textDirection: contentDirection(title),
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: cs.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('rename-title'),
+                      tooltip: 'Rename note',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _rename(note),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpace.xxs),
                 Text(
@@ -233,21 +288,27 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 _SectionCard(
                   heading: 'Summary',
                   badge: const OnDeviceCue(text: 'Summarized on this device'),
-                  child: _summaryBody(note, tasks, sumStatus, summarizing),
+                  child: _summaryBody(note, sumStatus, summarizing),
                 ),
                 if (tasks.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.md),
                   _SectionCard(
                     heading: 'Tasks',
+                    badge: Text(
+                      '${doneCount(tasks)} of ${tasks.length} done',
+                      key: const Key('tasks-counter'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final t in tasks)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpace.xxs,
-                            ),
-                            child: _BodyText('\u2022 $t'),
+                        for (var i = 0; i < tasks.length; i++)
+                          _TaskRow(
+                            key: Key('task-$i'),
+                            task: tasks[i],
+                            onChanged: (v) => _toggleTask(note, i, v),
                           ),
                       ],
                     ),
@@ -278,12 +339,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
     );
   }
 
-  Widget _summaryBody(
-    Note note,
-    List<String> tasks,
-    SummaryStatus? sumStatus,
-    bool summarizing,
-  ) {
+  Widget _summaryBody(Note note, SummaryStatus? sumStatus, bool summarizing) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final hasTranscript = note.transcript.isNotEmpty;
@@ -293,8 +349,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
         : note.summary.isEmpty
         ? 'Summarize'
         : 'Summarize again';
-    Future<SummaryOutcome?> run() =>
-        _summarize(context, ref, note.id, note.transcript);
+    Future<SummaryOutcome?> run() => _summarize(context, ref, note);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -441,12 +496,37 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
   Future<SummaryOutcome?> _summarize(
     BuildContext context,
     WidgetRef ref,
-    int id,
-    String transcript,
+    Note note,
   ) async {
+    final id = note.id;
+    final transcript = note.transcript;
     final messenger = ScaffoldMessenger.of(context);
     final summarizer = ref.read(summarizerProvider);
     final model = ref.read(selectedSummaryModelProvider);
+    // A new summary replaces the tasks, so ticks are lost (D-013): ask first.
+    if (note.summary.isNotEmpty && doneCount(parseTasks(note.tasks)) > 0) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Summarize again?'),
+          content: const Text(
+            'This replaces the summary and clears ticked tasks.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Summarize'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return null;
+      if (!context.mounted) return null;
+    }
     if (!await summarizer.isReady()) {
       if (!context.mounted) return null;
       final ok = await showDialog<bool>(
@@ -545,6 +625,46 @@ class _TranscriptEditor extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// One task: checkbox at the start, the whole row is the hit target. Done
+/// tasks are struck through (100 ms) in the muted text color.
+class _TaskRow extends StatelessWidget {
+  const _TaskRow({required this.task, required this.onChanged, super.key});
+
+  final TaskItem task;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final base = theme.textTheme.bodyLarge!;
+    final style = base.copyWith(
+      color: task.done ? cs.onSurfaceVariant : cs.onSurface,
+      decoration: task.done ? TextDecoration.lineThrough : TextDecoration.none,
+      decorationColor: cs.onSurfaceVariant,
+    );
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      checked: task.done,
+      label: '${task.text}, ${task.done ? 'done' : 'not done'}',
+      onTap: () => onChanged(!task.done),
+      child: CheckboxListTile(
+        value: task.done,
+        onChanged: (v) => onChanged(v ?? !task.done),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+        minVerticalPadding: AppSpace.xs,
+        title: AnimatedDefaultTextStyle(
+          style: style,
+          duration: const Duration(milliseconds: 100),
+          child: Text(task.text, textDirection: contentDirection(task.text)),
+        ),
+      ),
     );
   }
 }

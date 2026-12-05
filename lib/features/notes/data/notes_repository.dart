@@ -2,7 +2,12 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/sync_id.dart';
+import '../task_list.dart';
+import '../title_edit.dart';
 import '../transcript_edit.dart';
+
+/// Result of [NotesRepository.setTaskDone].
+enum TaskTickResult { changed, unchanged, conflict }
 
 /// Local-first access to notes. All reads hide deleted rows.
 ///
@@ -95,6 +100,56 @@ class NotesRepository {
     return rows > 0;
   }
 
+  /// Sets the note's own title (empty clears it, so the derived title shows
+  /// again). Same rules as [editTranscript]: the text is normalized (see
+  /// [normalizeTitle]), a title over [kMaxTitleChars] is rejected, an
+  /// unchanged title writes nothing (`updatedAt` stays), a deleted note is
+  /// ignored. Returns true when the note was changed.
+  Future<bool> renameNote(int id, String text) async {
+    final next = normalizeTitle(text);
+    if (next.length > kMaxTitleChars) return false;
+    final rows =
+        await (_db.update(_db.notes)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  t.deletedAt.isNull() &
+                  t.title.equals(next).not(),
+            ))
+            .write(
+              NotesCompanion(title: Value(next), updatedAt: Value(_now())),
+            );
+    return rows > 0;
+  }
+
+  /// Ticks or unticks task [index] (position in `parseTasks`). [expected] is
+  /// the tasks text the caller showed; if the stored text differs (a new
+  /// summary arrived meanwhile) nothing is written and [TaskTickResult.conflict]
+  /// is returned so the screen can refresh. Only that task's line changes and
+  /// `updatedAt` moves; ticking the state a task already has writes nothing.
+  Future<TaskTickResult> setTaskDone(
+    int id,
+    int index,
+    bool done, {
+    required String expected,
+  }) {
+    return _db.transaction(() async {
+      final note =
+          await (_db.select(_db.notes)
+                ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+              .getSingleOrNull();
+      if (note == null || note.tasks != expected) {
+        return TaskTickResult.conflict;
+      }
+      final next = withTaskDone(note.tasks, index, done);
+      if (next == null) return TaskTickResult.conflict;
+      if (next == note.tasks) return TaskTickResult.unchanged;
+      await (_db.update(_db.notes)..where((t) => t.id.equals(id))).write(
+        NotesCompanion(tasks: Value(next), updatedAt: Value(_now())),
+      );
+      return TaskTickResult.changed;
+    });
+  }
+
   /// Erases the note's text and recording reference and removes its timing
   /// records, leaving an empty tombstone. Returns the audio path the note had
   /// so the caller can delete the file, or null if there was none (or the note
@@ -179,7 +234,7 @@ class NotesRepository {
             .write(
               NotesCompanion(
                 summary: Value(summary),
-                tasks: Value(tasks.join('\n')),
+                tasks: Value(storedTasksFromSummary(tasks)),
                 updatedAt: Value(_now()),
               ),
             );

@@ -301,3 +301,53 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
   "re-transcribe".
 - REVIEW: QA-001, 002, 004 to 007 are low severity and still open
   (`docs/qa/bugs.md`).
+
+### [release-engineer] Release workflow, versioning, changelog, build health (branch overnight/release)
+- What: `.github/workflows/release.yml` (tag `v*`: tag-vs-pubspec check, Flutter
+  3.47.6 same as `ci.yml`, JDK 17, pub get, build_runner, format, analyze, test,
+  signing decision, `flutter build appbundle` and `apk`, upload artifacts). Signs
+  with the upload key only if all four secrets exist: keystore decoded to
+  `$RUNNER_TEMP`, `android/key.properties` written at build time (gitignored),
+  both deleted in an `always()` step, nothing echoed. Without secrets it builds
+  with the debug fallback already in `build.gradle.kts`, emits a warning
+  annotation and a summary line "NOT store-ready", and names the artifact
+  `...-DEBUG-SIGNED-not-store-ready`. No GitHub release is created: on a public
+  repo that would publish the artifacts, so the owner decides that by hand.
+  `docs/release/RELEASING.md` (secrets via `gh secret set`, release steps, checks,
+  owner-only steps, keystore backup). Version `0.2.0+2` in `pubspec.yaml` and
+  `kAppVersion`. `CHANGELOG.md` lists features 1 to 5 plus fixes. Features 6, 7 and
+  8 are listed as not built (6 has no commit or log entry). `docs/store-listing.md`
+  release checklist rewritten (icon is done, was stale as "missing").
+- Checks: ruby YAML parse of `release.yml` OK (python3 has no yaml module);
+  compared structure against `ci.yml`; `dart format` clean; `flutter analyze` no
+  issues; `flutter test --timeout 60s` on `app_info_test` and `settings_page_test`
+  15 passed; full suite 417 passed, 22 skipped (screenshot harness). The workflow itself has
+  NOT been run (needs a pushed tag); no secret added, no release build run.
+- Skills used: engineering:deploy-checklist, engineering:documentation.
+- REVIEW: `flutter pub outdated`: 13 packages behind, none urgent. Direct:
+  `whisper_ggml` 2.10.0 -> 2.14.0 and `llamadart` 0.25.0 -> 0.25.1 (patch).
+  Recommendation: after release 0.2.0 is verified on the phone, try llamadart
+  0.25.1 alone (low risk, summary quality check). Try whisper_ggml 2.14.0 in a
+  spike only, since it may pull a newer ffmpeg plugin and change the iOS and
+  Android native builds and the APK size; check the 65 MB budget and that
+  nothing new touches the network. Transitive `ffmpeg_kit_flutter_new_min`
+  2.1.0 (3.7.2 resolvable, 4.0.0 latest) is held back by `whisper_ggml`. No
+  package is marked discontinued in `pubspec.lock`. Nothing upgraded.
+- REVIEW: Kotlin Gradle plugin warning. It comes from `ffmpeg_kit_flutter_new_min`
+  (an old plugin build script) and does not fail the build today (the app uses
+  KGP 2.4.0). Risk: a future Flutter or AGP/Gradle bump may turn it into an
+  error. Recommendation: leave until a Flutter upgrade is planned; the durable fix
+  is to stop depending on ffmpeg (the app records 16 kHz mono WAV already), see
+  the entry "iOS simulator attempt".
+- REVIEW: iOS simulator link failure (`ffmpeg_kit` ships a device-only framework).
+  Real-iPhone builds are unaffected, simulator builds cannot link. Also, iOS has
+  not been tested on a device and the store text is Android only. Recommendation:
+  v1.0 is Android-only; after v1 spike a `whisper_ggml` fork or version without
+  ffmpeg, which also helps APK size.
+- REVIEW: the release workflow runs the full test suite (the same as CI) and a
+  cold Gradle build with NDK 29 and native llama.cpp assets; expect a long first
+  run, 90 minute timeout set. Build times and size on CI are unverified.
+- REVIEW: size 65 MB APK / 51 MB bundle was measured on 0.1.0 and not remeasured.
+- REVIEW: `ci.yml` uses `actions/checkout@v5` and I reused it; `setup-java@v4`
+  and `upload-artifact@v4` are as in CI conventions. Pin by SHA if you want
+  stricter supply-chain safety (not done).

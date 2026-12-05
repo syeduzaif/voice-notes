@@ -399,3 +399,26 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
 - REVIEW: `ci.yml` uses `actions/checkout@v5` and I reused it; `setup-java@v4`
   and `upload-artifact@v4` are as in CI conventions. Pin by SHA if you want
   stricter supply-chain safety (not done).
+### [technical-writer] README, case study, demo script, release notes draft
+- What: rewrote `README.md` (privacy promise, feature list, 4 screenshots from
+  `docs/design/actual/`, build, test and screenshot harness, architecture, measured
+  results kept exact, testing and CI, signing, known limits). Added
+  `docs/case-study.md`, `docs/demo-video-script.md` (2 minutes) and
+  `docs/release/notes-draft.md` (0.2.0). Test counts are stated as of `e21aec4`
+  (396 passing, 20 skipped).
+- Why: honest docs for a hiring manager and a curious user. Only what exists on this
+  branch is described; storage management (feature 7) and the accuracy set
+  (feature 8) are listed as not built; iOS is called unverified.
+- Checks: docs only, nothing run. Facts checked against `lib/`, `android/`,
+  `pubspec.yaml`, `.github/workflows/ci.yml`, commit messages and the log.
+- Skills used: engineering:documentation.
+- REVIEW: the "stale APK" story from the brief is not in the repo, README or log, so
+  the case study omits it (HTML comment marks the spot). Owner to supply it.
+- REVIEW: the app version is 0.1.0 in pubspec and `app_info.dart`; release notes
+  say 0.2.0. The release engineer must bump both together (a test compares them).
+- REVIEW: the 186 MB to 65 MB split (about 68 MB of unused runtimes, about 48 MB of
+  32-bit and x86 libraries) is taken from code comments, not re-measured here.
+- REVIEW: the case study says Vulkan was not benchmarked; no record of a Vulkan
+  run exists in the repo.
+- REVIEW: `docs/store-listing.md` was not edited (it was synced in e21aec4).
+- Contact details: only `[CONTACT EMAIL]` placeholders; no personal details added.

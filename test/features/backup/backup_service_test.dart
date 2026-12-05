@@ -7,6 +7,7 @@ import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/features/backup/backup_crypto.dart';
 import 'package:voice_notes_local/features/backup/backup_service.dart';
 import 'package:voice_notes_local/features/notes/data/notes_repository.dart';
+import 'package:voice_notes_local/features/notes/task_list.dart';
 import 'package:voice_notes_local/features/settings/data/settings_repository.dart';
 import 'package:voice_notes_local/features/summarization/summarizer.dart';
 import 'package:voice_notes_local/features/transcription/spike_language.dart';
@@ -51,6 +52,34 @@ void main() {
     expect(copied.summary, 'Buy milk.');
     expect(copied.tasks, 'Buy milk');
     expect(copied.audioPath, isNull);
+  });
+
+  test('a backup round trip keeps ticked tasks and a custom title', () async {
+    final id = await repoA.create();
+    await repoA.updateTranscript(id, 'buy milk and call sam');
+    await repoA.saveSummary(id, 'Errands.', ['Buy milk', 'Call Sam']);
+    final tasks = (await a.select(a.notes).getSingle()).tasks;
+    await repoA.setTaskDone(id, 1, true, expected: tasks);
+    await repoA.renameNote(id, 'My errands');
+
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(file, 'pw-12345');
+
+    final copied = (await b.select(b.notes).get()).single;
+    expect(copied.title, 'My errands');
+    expect(copied.tasks, 'Buy milk\n[x] Call Sam');
+  });
+
+  test('an old backup with plain task lines imports as all open', () async {
+    final id = await repoA.create();
+    await repoA.updateTranscript(id, 'buy milk');
+    await repoA.saveSummary(id, 'Buy milk.', ['Buy milk', 'Call Sam']);
+
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(file, 'pw-12345');
+
+    final copied = (await b.select(b.notes).get()).single;
+    expect(parseTasks(copied.tasks).map((t) => t.done), [false, false]);
   });
 
   test('importing the same file twice is idempotent', () async {

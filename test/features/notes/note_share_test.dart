@@ -31,8 +31,8 @@ void main() {
       'Plan the week.\n'
       '\n'
       'Tasks\n'
-      '- Buy milk\n'
-      '- Call Sam\n'
+      '- [ ] Buy milk\n'
+      '- [ ] Call Sam\n'
       '\n'
       'Transcript\n'
       'I need to buy milk and call Sam.',
@@ -64,7 +64,7 @@ void main() {
 
   test('blank task lines are skipped and Urdu text is kept', () {
     final t = text(tasks: 'one\n\n  \ntwo', transcript: 'یہ ایک ٹیسٹ ہے');
-    expect(t, contains('Tasks\n- one\n- two'));
+    expect(t, contains('Tasks\n- [ ] one\n- [ ] two'));
     expect(t, contains('یہ ایک ٹیسٹ ہے'));
   });
 
@@ -74,5 +74,17 @@ void main() {
       const ShareSections(summary: false, tasks: false, transcript: false).any,
       isFalse,
     );
+  });
+
+  test('done tasks are shared as - [x] and open ones as - [ ]', () {
+    final t = text(tasks: '[x] Buy milk\nCall Sam\n\n[x] Pay rent');
+    expect(
+      t,
+      contains('Tasks\n- [x] Buy milk\n- [ ] Call Sam\n- [x] Pay rent'),
+    );
+  });
+
+  test('a task that only has the marker is not shared', () {
+    expect(text(tasks: '[x] '), isNot(contains('Tasks')));
   });
 }

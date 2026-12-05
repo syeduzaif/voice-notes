@@ -2,6 +2,7 @@
 library;
 
 import 'note_format.dart';
+import 'task_list.dart';
 
 /// Which parts of a note go into the text. The title and date line is always
 /// there.
@@ -35,14 +36,15 @@ class ShareSections {
 ///     ...
 ///
 ///     Tasks
-///     - one
-///     - two
+///     - [ ] one
+///     - [x] two
 ///
 ///     Transcript
 ///     ...
 ///
 /// Empty or unselected sections are left out. [tasks] is the stored form, one
-/// task per line.
+/// task per line; a finished task (`[x] ` prefix) is shared as `- [x] item`,
+/// an open one as `- [ ] item` (D-007 amended by D-013).
 String noteShareText({
   required String title,
   required String summary,
@@ -58,12 +60,10 @@ String noteShareText({
   ];
   final s = summary.trim();
   if (include.summary && s.isNotEmpty) parts.add('Summary\n$s');
-  final taskLines = tasks
-      .split('\n')
-      .map((t) => t.trim())
-      .where((t) => t.isNotEmpty);
-  if (include.tasks && taskLines.isNotEmpty) {
-    parts.add('Tasks\n${taskLines.map((t) => '- $t').join('\n')}');
+  final taskItems = parseTasks(tasks);
+  if (include.tasks && taskItems.isNotEmpty) {
+    final lines = taskItems.map((t) => '- ${t.done ? '[x]' : '[ ]'} ${t.text}');
+    parts.add('Tasks\n${lines.join('\n')}');
   }
   final t = transcript.trim();
   if (include.transcript && t.isNotEmpty) parts.add('Transcript\n$t');

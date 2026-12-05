@@ -318,7 +318,8 @@ Modal bottom sheet, drag handle, top radius 28.
 
 - Title "Delete this note?"
 - Body: "The text and the recording are erased from this phone and cannot be
-  recovered. A backup file you saved earlier is not changed."
+  recovered. A backup file you saved earlier is not changed, but importing it
+  on this phone will not bring this note back."
 - Actions: `TextButton` "Cancel" (default focus), `FilledButton` "Delete" in
   `error`/`onError`.
 - After delete: snackbar "Note deleted" (no Undo: deletion really erases; do not

@@ -13,11 +13,28 @@ void main() {
           'A to-do list for tomorrow: move the dentist appointment, collect '
           'the parcel before noon, send the draft to Sam and book weekend '
           'train tickets.';
-      expect(title(s: long), endsWith('...'));
       expect(
         noteTitle(title: '', summary: long, transcript: '', maxChars: 200),
         long.substring(0, long.length - 1),
       );
+    });
+
+    test('a long sentence is cut at its first clause, without dots', () {
+      const long =
+          'Tomorrow: Call someone in the morning about the lunch plan, buy '
+          'milk and eggs on the way home, be ready for a voice call to the '
+          'client by 5 PM.';
+      const want = 'Tomorrow: Call someone in the morning about the lunch plan';
+      expect(title(s: long), want);
+      expect(
+        noteTitle(title: '', summary: long, transcript: '', maxChars: 140),
+        want,
+      );
+    });
+
+    test('with no clause break a long sentence is cut at a word', () {
+      final long = List.filled(30, 'word').join(' ');
+      expect(title(s: long), endsWith('...'));
     });
 
     test('a title the user set wins', () {

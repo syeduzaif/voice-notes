@@ -6,6 +6,7 @@ library;
 
 const untitledNote = 'Untitled note';
 const _maxTitleChars = 60;
+const _minClauseChars = 20;
 
 final _leadingMarks = RegExp(r'^[\s#>*\-•\d.)]+');
 final _firstSentence = RegExp(r'^.*?[.!?](?=\s|$)');
@@ -47,6 +48,16 @@ String _shorten(String line, int maxChars) {
   // Drop a trailing full stop so "Call the bank." reads as a title.
   final s = line.endsWith('.') ? line.substring(0, line.length - 1) : line;
   if (s.length <= maxChars) return s;
+  // Too long: prefer ending at the first clause (comma or semicolon) so the
+  // title reads as a complete thought, not a chopped one.
+  final clause = RegExp(r'[,;]')
+      .allMatches(s)
+      .map((m) => m.start)
+      .firstWhere(
+        (i) => i >= _minClauseChars && i <= maxChars,
+        orElse: () => -1,
+      );
+  if (clause != -1) return s.substring(0, clause).trimRight();
   final cut = s.substring(0, maxChars);
   final space = cut.lastIndexOf(' ');
   final base = space > maxChars ~/ 2 ? cut.substring(0, space) : cut;

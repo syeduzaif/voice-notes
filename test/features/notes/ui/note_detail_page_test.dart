@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,7 @@ class _FakeSummarizer implements Summarizer {
   _FakeSummarizer({this.ready = true});
   final bool ready;
   int calls = 0;
+  Future<void> Function()? duringSummarize;
 
   @override
   Future<bool> isReady() async => ready;
@@ -24,6 +27,7 @@ class _FakeSummarizer implements Summarizer {
   @override
   Future<SummaryResult> summarize(String transcript) async {
     calls++;
+    await duringSummarize?.call();
     return const SummaryResult(
       summary: 'Fresh summary.',
       tasks: ['Fresh task'],
@@ -190,6 +194,42 @@ void main() {
     expect(find.textContaining('made from the old text'), findsNothing);
     await unmount(tester);
   });
+
+  testWidgets(
+    'a summary dropped because the note changed is not reported as saved',
+    (tester) async {
+      await open(tester);
+      await startEditing(tester, 'buy milk tomorrow morning please');
+      await tapSave(tester);
+      // The "Transcript saved" snackbar has an action and stays until
+      // dismissed; clear it so the next one shows.
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold)))
+          .hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      // While the model runs, the transcript changes again.
+      final gate = Completer<void>();
+      summarizer.duringSummarize = () => gate.future;
+
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Summarize again'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await repo.editTranscript(noteId, 'something else entirely now');
+        gate.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(summarizer.calls, 1);
+      expect(find.text('Fresh summary.'), findsNothing);
+      expect(find.text('Buy milk.'), findsOneWidget);
+      expect(find.textContaining('not saved'), findsOneWidget);
+      // The prompt stays so the user can retry.
+      expect(find.textContaining('made from the old text'), findsOneWidget);
+      await unmount(tester);
+    },
+  );
 
   testWidgets('without the model the prompt asks before any download', (
     tester,

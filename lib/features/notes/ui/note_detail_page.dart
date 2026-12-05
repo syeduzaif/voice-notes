@@ -293,7 +293,8 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
         : note.summary.isEmpty
         ? 'Summarize'
         : 'Summarize again';
-    Future<void> run() => _summarize(context, ref, note.id, note.transcript);
+    Future<SummaryOutcome?> run() =>
+        _summarize(context, ref, note.id, note.transcript);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -329,8 +330,12 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                         ),
                         FilledButton.tonal(
                           onPressed: () async {
-                            await run();
-                            if (mounted) setState(() => _summaryStale = false);
+                            final outcome = await run();
+                            // Keep the banner when the new summary was not
+                            // stored, so the prompt is not lost.
+                            if (mounted && outcome == SummaryOutcome.saved) {
+                              setState(() => _summaryStale = false);
+                            }
                           },
                           child: const Text('Summarize again'),
                         ),
@@ -357,7 +362,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
           ErrorCard(
             title: 'The summary did not finish',
             message: 'Your transcript is untouched.',
-            actions: [TextButton(onPressed: run, child: Text(label))],
+            actions: [TextButton(onPressed: () => run(), child: Text(label))],
           ),
         ] else if (hasTranscript && !summarizing && !_summaryStale) ...[
           const SizedBox(height: AppSpace.sm),
@@ -365,7 +370,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton.tonalIcon(
               icon: const Icon(Icons.auto_awesome),
-              onPressed: run,
+              onPressed: () => run(),
               label: Text(label),
             ),
           ),
@@ -432,16 +437,18 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
     );
   }
 
-  Future<void> _summarize(
+  /// Null when the user declined the download.
+  Future<SummaryOutcome?> _summarize(
     BuildContext context,
     WidgetRef ref,
     int id,
     String transcript,
   ) async {
+    final messenger = ScaffoldMessenger.of(context);
     final summarizer = ref.read(summarizerProvider);
     final model = ref.read(selectedSummaryModelProvider);
     if (!await summarizer.isReady()) {
-      if (!context.mounted) return;
+      if (!context.mounted) return null;
       final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
@@ -462,11 +469,22 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
           ],
         ),
       );
-      if (ok != true) return;
+      if (ok != true) return null;
     }
-    await ref
+    final outcome = await ref
         .read(summarizationControllerProvider.notifier)
         .summarize(id, transcript);
+    if (outcome == SummaryOutcome.dropped) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'The note changed while summarizing, so the new summary was '
+            'not saved. Summarize again to retry.',
+          ),
+        ),
+      );
+    }
+    return outcome;
   }
 }
 

@@ -35,6 +35,22 @@ final summarizerProvider = Provider<Summarizer>((ref) {
 
 enum SummaryStatus { running, failed }
 
+/// What became of a [SummarizationController.summarize] call.
+enum SummaryOutcome {
+  /// Summary and tasks were written to the note.
+  saved,
+
+  /// The model finished but the note had changed or was deleted meanwhile
+  /// (D-006), so nothing was written.
+  dropped,
+
+  /// The model run failed; the note shows the failed state.
+  failed,
+
+  /// Another run for the note was already going, or the app was closing.
+  skipped,
+}
+
 class SummarizationController extends Notifier<Map<int, SummaryStatus>> {
   @override
   Map<int, SummaryStatus> build() => const {};
@@ -48,16 +64,16 @@ class SummarizationController extends Notifier<Map<int, SummaryStatus>> {
     await summarize(noteId, transcript);
   }
 
-  Future<void> summarize(int noteId, String transcript) async {
-    if (state[noteId] == SummaryStatus.running) return;
+  Future<SummaryOutcome> summarize(int noteId, String transcript) async {
+    if (state[noteId] == SummaryStatus.running) return SummaryOutcome.skipped;
     state = {...state, noteId: SummaryStatus.running};
     try {
       final result = await ref.read(summarizerProvider).summarize(transcript);
-      if (!ref.mounted) return;
+      if (!ref.mounted) return SummaryOutcome.skipped;
       final repo = ref.read(notesRepositoryProvider);
       // Only store the summary if the transcript is still the text it was
       // made from; the user may have corrected it while the model ran.
-      await repo.saveSummary(
+      final saved = await repo.saveSummary(
         noteId,
         result.summary,
         result.tasks,
@@ -70,12 +86,14 @@ class SummarizationController extends Notifier<Map<int, SummaryStatus>> {
         outputChars: result.outputChars,
         elapsed: result.elapsed,
       );
-      if (!ref.mounted) return;
+      if (!ref.mounted) return SummaryOutcome.skipped;
       state = {...state}..remove(noteId);
+      return saved ? SummaryOutcome.saved : SummaryOutcome.dropped;
     } catch (e, st) {
       loge('sum', 'note $noteId failed', e, st);
-      if (!ref.mounted) return;
+      if (!ref.mounted) return SummaryOutcome.skipped;
       state = {...state, noteId: SummaryStatus.failed};
+      return SummaryOutcome.failed;
     }
   }
 }

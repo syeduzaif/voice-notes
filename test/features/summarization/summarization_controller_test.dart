@@ -56,8 +56,11 @@ void main() {
     final id = await repo.create();
     await repo.updateTranscript(id, _long);
 
-    await c.read(summarizationControllerProvider.notifier).summarize(id, _long);
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
 
+    expect(outcome, SummaryOutcome.saved);
     final note = (await db.select(db.notes).get()).single;
     expect(note.summary, 'Buy milk.');
     expect(note.tasks, 'Buy milk\nCall Sam');
@@ -71,8 +74,11 @@ void main() {
     final c = containerWith(FakeSummarizer(fail: true));
     final id = await c.read(notesRepositoryProvider).create();
 
-    await c.read(summarizationControllerProvider.notifier).summarize(id, _long);
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
 
+    expect(outcome, SummaryOutcome.failed);
     expect(c.read(summarizationControllerProvider)[id], SummaryStatus.failed);
     expect(await db.select(db.summaryRuns).get(), isEmpty);
   });
@@ -132,12 +138,29 @@ void main() {
 
     // The user corrects the text; then a run that started on the old text ends.
     await repo.editTranscript(id, 'I need to buy bread tomorrow morning.');
-    await c.read(summarizationControllerProvider.notifier).summarize(id, _long);
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
 
+    expect(outcome, SummaryOutcome.dropped);
     final note = (await db.select(db.notes).get()).single;
     expect(note.summary, '');
     expect(note.tasks, '');
     expect(note.transcript, 'I need to buy bread tomorrow morning.');
     expect(c.read(summarizationControllerProvider), isEmpty);
+  });
+
+  test('a summary for a deleted note is dropped', () async {
+    final c = containerWith(FakeSummarizer());
+    final repo = c.read(notesRepositoryProvider);
+    final id = await repo.create();
+    await repo.updateTranscript(id, _long);
+    await repo.deleteNote(id);
+
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
+
+    expect(outcome, SummaryOutcome.dropped);
   });
 }

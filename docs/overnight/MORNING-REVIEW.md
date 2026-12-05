@@ -1,24 +1,66 @@
 # Morning review
 
-Written by the engineering manager. Branch: `overnight/product-build`, pushed, with
-**draft PR #1** into `main` (https://github.com/syeduzaif/voice-notes-local/pull/1).
-`main` is untouched. Nothing is in the Play Store, nothing was signed or published.
+Written by the engineering manager, then updated on 6 Dec after the first
+phone session. Branch: `overnight/product-build`, pushed, with **draft PR #1**
+into `main` (https://github.com/syeduzaif/voice-notes-local/pull/1). `main` is
+untouched. Nothing is in the Play Store, nothing was signed or published.
 
 ## The short version
 
-All 8 features in the v1.0 plan are built, tested and committed, plus the redesign,
-the team's product and design documents, QA, release engineering, and a README and
-case study. **523 tests pass** (20 more are the screenshot harness, off by
-default); format and analyze are clean. The manager re-ran the whole suite after
-every merge instead of trusting the agents' reports.
+All 8 features in the v1.0 plan are built, tested and committed, plus the
+redesign, the team's product and design documents, QA, release engineering, and
+a README and case study. **529 tests pass** (20 more are the screenshot
+harness, off by default); format and analyze are clean.
 
-**What is NOT verified: anything on a real phone.** The phone was not connected to
-the Mac all night and day, and the iOS simulator cannot link (see below). The only
-visual check is 61 rendered screenshots (real widgets, real theme, sample data) in
-`docs/design/actual/`. They look good, but a real device may differ. The first
-thing to do is install it and use it.
+**The app has now run on a real phone** (Motorola Edge 2024, over USB). Your 5
+notes survived the upgrade, and most of the manual checklist was walked through
+(table below). Five fixes (seven commits) came out of that session, listed under "Changed after
+the phone session".
 
-## What was built
+## Phone results (6 Dec)
+
+| Check | Result |
+|---|---|
+| Upgrade over the old database (`install -r`) | Pass: notes, summaries, recordings kept; first run did not appear |
+| Dark mode (system) | Pass |
+| 200% font | Pass after a fix (note title was cut at 3 lines) |
+| Search | Pass |
+| Settings, Storage screen | Pass (real numbers: models 1.7 GB) |
+| Backup export | Pass: encrypted file (`VNB1` header) saved to Downloads |
+| Backup import, right passphrase | Pass: "Backup restored", nothing duplicated |
+| Backup import, wrong passphrase | Pass: "Passphrase does not match", nothing imported. Found and fixed an oversized error card |
+| Microphone denied | Pass: system prompt, then a clear "Microphone is off" card |
+| Airplane mode | Pass: record, transcribe, summarize and tasks all worked offline |
+| Delete a note | Pass: gone from list and search; recording erased (6.7 to 6.3 MB) |
+| Restore after delete | Works as designed: newest change wins, so an older backup does not bring back a note deleted afterwards on the same phone |
+| Tiny vs base speech model | One sentence each: base heard "pick up", tiny did not; both heard "Sam" as "the same"; base was about 2.5x slower |
+
+**Not tested** (needs you, a second phone or a fresh install): TalkBack, kill the
+app mid-download, first-run download with no network, restoring onto a fresh
+install or second phone, low storage, changing the summary model while a summary
+runs, editing while a summary runs.
+
+## Changed after the phone session
+
+All committed on the branch (oldest first):
+
+1. **Long titles** (`604e10d`, `3c4d125`, `6fcdc5f`): the note title was cut at
+   60 characters. It now ends at the first clause (comma or semicolon), allows up
+   to 140 characters on the note screen, and wraps instead of cutting at large
+   fonts. The list keeps the short version.
+2. **Error card** (`0b21bab`): it stretched to fill its whole dialog (seen with a
+   wrong backup passphrase). Fixed, with a test that fails without the fix.
+3. **Privacy policy row** (`388143e`): Settings showed the raw text
+   `[PUBLIC URL]`. The row is now hidden until `kPrivacyPolicyUrl` in
+   `lib/core/app_info.dart` is set.
+4. **Urdu removed from the language list** (`db1f94c`, D-017): you asked for it.
+   The choice is now Auto or English. A stored Urdu choice reads back as Auto.
+   Right-to-left display and search stay, so your existing Urdu note still shows.
+   README, store listing, release notes, case study and changelog say English only.
+5. **Delete dialog wording** (`550ea68`): it now says importing a backup on this
+   phone will not bring the deleted note back.
+
+## What was built (overnight)
 
 | Area | What you get |
 |---|---|
@@ -26,28 +68,24 @@ thing to do is install it and use it.
 | Notes list | card rows, search field in the list, readable titles and friendly dates, empty and no-result states, recording panel |
 | Note screen | summary, tick-off tasks, transcript cards; edit transcript, edit title, copy and share, delete that really erases, delete a recording but keep the text |
 | First run | privacy welcome, model choice (Better 1.5B or Quick 0.5B), download with progress, Cancel, Retry and Skip, microphone explanation |
-| Settings | appearance, summary quality, language, speech model, backup, **storage and models** (sizes, delete a model), benchmarks, about |
+| Settings | appearance, summary quality, language, speech model, backup, storage and models (sizes, delete a model), benchmarks, about |
 | Errors | one consistent error card: offline, low storage, download failed, microphone off, no speech found, summary failed, bad backup, database failed to open |
-| Quality | 523 tests incl. database upgrades v1 to v4, backup round trips, late results after edit or delete, privacy test (only the downloader touches the network); 14-fixture accuracy scorer (no numbers claimed) |
+| Quality | database upgrades v1 to v4, backup round trips, late results after edit or delete, privacy test (only the downloader touches the network); 14-fixture accuracy scorer (no numbers claimed) |
 | Privacy | no analytics, accounts or new permissions; Android cloud backup turned off; secure delete on |
 | Release | `v*` tag workflow that signs only if the 4 secrets exist; `docs/release/RELEASING.md`; version 0.2.0+2; `CHANGELOG.md` |
-| Docs | README rewrite, `docs/case-study.md`, `docs/demo-video-script.md`, store listing, privacy policy, product docs and a decision log (D-001 to D-016+) |
+| Docs | README rewrite, `docs/case-study.md`, `docs/demo-video-script.md`, store listing, privacy policy, product docs and a decision log (D-001 to D-017) |
 
-## First thing to do in the morning
+## Builds
 
-1. Plug in the phone, then `adb devices` should show it.
-2. Install the build from this branch **over** your current app (keeps notes). The
-   committed branch builds signed with your upload key, which Android refuses to
-   install over the debug-signed app. Use the debug-signed build I made:
-   `adb install -r build/overnight/final-0.2.0-arm64.apk` (see "Builds" below).
-3. Run the manual checklist in `docs/qa/test-plan.md`: upgrade over the real v3
-   database (your notes must survive), first run on a fresh install is skipped for
-   you because you have notes (test it on a spare install or after clearing data
-   only if you accept losing notes: **export a backup first**), airplane mode,
-   mic denied, dark mode, 200% font, Urdu text.
-4. Look through `docs/design/actual/` and `docs/design/mockups/index.html`.
-5. If you like it: review the PR, then merge it on GitHub. If not, tell me what to
-   change.
+All are arm64 release APKs in `build/overnight/` (gitignored), built from a clean
+copy of the branch **without** `key.properties`, so they are debug-signed and can
+be installed over the phone's current app with `adb install -r` (never
+uninstall: it deletes your notes).
+
+- Latest on the phone: `no-urdu-0.2.0-arm64.apk` = `db1f94c`. It does **not**
+  have the new delete-dialog wording (`550ea68`). Rebuild to see that.
+- The committed branch builds signed with your upload key, which Android refuses
+  to install over the debug-signed app. A store release uses the upload key.
 
 ## Decisions I made for you (change any of them)
 
@@ -57,26 +95,40 @@ thing to do is install it and use it.
 3. Settings are stored in a database table (schema v4), not a new package.
 4. Task ticks are stored as an `[x] ` prefix in the existing tasks column.
 5. Delete really erases the text and recording; only an empty tombstone remains so
-   backups still carry the deletion.
-6. Titles are derived from the summary at display time; typing a title overrides.
+   backups still carry the deletion. Because the newest change wins, a deleted
+   note stays deleted when you import an older backup on the same phone.
+6. Titles are derived from the summary at display time (cut at the first
+   clause); typing a title overrides.
 7. Android cloud backup is off, so notes never go to your Google account.
 8. v1.0 is **Android only**.
+9. **English only** (D-017). Urdu was removed from the language list at your
+   request. Option left open: remove right-to-left handling too (not done).
+10. Default speech model stays **tiny**. Base is more accurate but about 2.5x
+    slower in the one test; the app lets you choose it in Settings.
 
 ## Known problems and open items
 
+- **Speech accuracy:** the tiny model made two mistakes in one short sentence
+  ("pick up" missing, "Sam" as "the same"). This is one sample, not a measured
+  accuracy figure. Transcripts are editable.
 - **iOS:** the simulator build cannot link because `ffmpeg_kit` (pulled in by
   `whisper_ggml`) ships only a device framework. A real iPhone build is untested.
   Dropping `ffmpeg_kit` after v1 would fix this and the Android Kotlin Gradle
   plugin warning (a future Flutter version may make that warning an error).
+- **Microphone "Allow" button:** once Android stops showing its prompt, the card's
+  "Allow microphone" button cannot reopen Settings. An "Open settings" button
+  needs a small package. Not built.
 - **Speech model has no ask-before-download** after you delete it (it downloads
   about 78 MB on the next transcription). The delete dialog says so.
-- **Not built:** a Download button on "Not downloaded" model rows; an "Open
-  settings" button for denied microphone permission (needs a package); the live
+- **Not built:** a Download button on "Not downloaded" model rows; the live
   recording level meter (static placeholder); task reminders (need a permission,
   excluded on purpose).
+- **List rows** still end in "…" when the title does not fit on one line.
 - **Strict task matching** in the accuracy scorer counts a synonym as a miss.
 - **13 packages are behind**; none urgent. Upgrade `llamadart` on its own after
   checking APK size. Do not bump Flutter (CI pins 3.47.6).
+- Two generated iOS files are intentionally uncommitted:
+  `ios/Runner.xcworkspace/contents.xcworkspacedata` and `ios/Podfile.lock`.
 
 ## Owner-only steps (I did not touch these)
 
@@ -84,21 +136,40 @@ thing to do is install it and use it.
 2. Add the four GitHub secrets for signed releases (commands in `RELEASING.md`).
 3. Play Console account, closed-testing requirement (check current numbers).
 4. Host the privacy policy at a public URL; fill `[PUBLIC URL]`, `[CONTACT EMAIL]`
-   and the effective date in `docs/privacy-policy.md`.
+   and the effective date in `docs/privacy-policy.md`, and set
+   `kPrivacyPolicyUrl` in `lib/core/app_info.dart` so Settings shows the link.
 5. Store assets: feature graphic, at least 2 screenshots; Data safety form.
 6. A second, lower-memory phone test.
 7. The stale-APK story in the case study is a marked gap (not recorded anywhere).
+8. Delete the test notes and backup files if you do not want them: the two
+   "Tomorrow: Call the bank..." notes were already deleted; the backups
+   `restore-test` (saved as `voice-notes-2026-12-06 (1).vnbackup`),
+   `voice-notes-2026-12-06.vnbackup` and `voice-notes-2026-12-05.vnbackup` are in
+   the phone's Downloads. They contain your notes, encrypted with your
+   passphrase.
+
+## What to do next
+
+1. Review the PR and merge it on GitHub if you are happy. If not, tell me what to
+   change.
+2. Rebuild and install the final commit to see the new delete-dialog wording.
+3. Do the "Not tested" checks above that only you can do.
+4. Pick the owner-only steps in order: policy hosting first, because it blocks the
+   store listing.
 
 ## Where everything is
 
 - Decisions and everything the team did: `docs/overnight/LOG.md` (search `REVIEW:`).
-- Product: `docs/product/`. Design: `docs/design/`. QA: `docs/qa/`.
-  Release: `docs/release/`, `CHANGELOG.md`.
+- Product: `docs/product/`. Design: `docs/design/` (61 screenshots in
+  `docs/design/actual/`, mockups in `docs/design/mockups/index.html`; the
+  screenshots were not regenerated after today's title and dialog changes).
+  QA: `docs/qa/`. Release: `docs/release/`, `CHANGELOG.md`.
 - The team: `.claude/agents/` (restart the session once for them to appear as
   agent types; they ran as general-purpose agents following these files).
 
 ## Machine note
 
-The Mac was overloaded for hours (load above 13): several test runs stalled, one
-developer run hung for hours until I killed a stuck test process, and the QA agent's
-full-suite run never finished. Final numbers above are from my own full runs.
+The Mac was overloaded for hours overnight (load above 13): several test runs
+stalled, one developer run hung for hours until a stuck test process was killed,
+and the QA agent's full-suite run never finished. On 6 Dec the load was normal and
+the full suite ran in about 2 minutes.

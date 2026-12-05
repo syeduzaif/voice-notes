@@ -1,0 +1,18 @@
+{
+  "id": "garden",
+  "title": "Garden project",
+  "transcript": "The garden project is moving along. The soil is ready and the neighbor offered some seedlings. I need to buy a hose and ask Ben which day he can bring the seedlings.",
+  "expected_summary_keywords": [
+    "garden",
+    "soil",
+    "seedlings"
+  ],
+  "expected_tasks": [
+    "Buy a hose",
+    "Ask Ben which day he can bring the seedlings"
+  ],
+  "must_not_invent": [
+    "fence",
+    "compost"
+  ]
+}

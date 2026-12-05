@@ -66,6 +66,33 @@ abstract class Summarizer {
   Future<void> dispose();
 }
 
+/// Counts runs in flight so [whenIdle] can wait for them. Used so a summarizer
+/// replaced by a settings change (QA-007) is only disposed after the summary it
+/// is running has finished, not in the middle of it.
+class RunGuard {
+  int _active = 0;
+  Completer<void>? _idle;
+
+  bool get busy => _active > 0;
+
+  Future<T> run<T>(Future<T> Function() body) async {
+    _active++;
+    try {
+      return await body();
+    } finally {
+      if (--_active == 0) {
+        _idle?.complete();
+        _idle = null;
+      }
+    }
+  }
+
+  /// Completes at once when nothing runs, else when the last run ends.
+  Future<void> whenIdle() => _active == 0
+      ? Future<void>.value()
+      : (_idle ??= Completer<void>()).future;
+}
+
 /// llama.cpp through `llamadart`, loading a local GGUF file that we download
 /// and verify ourselves (see [ModelDownloader]).
 class LlamaSummarizer implements Summarizer {
@@ -74,7 +101,7 @@ class LlamaSummarizer implements Summarizer {
     ModelDownloader? downloader,
     Future<String> Function()? modelsDir,
   }) : _downloader = downloader ?? ModelDownloader(),
-       _modelsDir = modelsDir ?? _defaultModelsDir;
+       _modelsDir = modelsDir ?? defaultModelsDir;
 
   final SummaryModel model;
   final ModelDownloader _downloader;
@@ -86,12 +113,17 @@ class LlamaSummarizer implements Summarizer {
 
   Future<LlamaEngine>? _engine;
 
-  static Future<String> _defaultModelsDir() async {
+  /// Where summary models live; first run downloads into the same place.
+  static Future<String> defaultModelsDir() async {
     final dir = await getApplicationSupportDirectory();
     return p.join(dir.path, 'models');
   }
 
-  Future<String> _path() async => p.join(await _modelsDir(), model.fileName);
+  /// The file a model is stored in; first run downloads to the same place.
+  static String modelPath(String modelsDir, SummaryModel model) =>
+      p.join(modelsDir, model.fileName);
+
+  Future<String> _path() async => modelPath(await _modelsDir(), model);
 
   @override
   Future<bool> isReady() async {
@@ -144,8 +176,13 @@ class LlamaSummarizer implements Summarizer {
       '- Print the trip tickets\n'
       '- Message Lena about the birthday cake';
 
+  final _runs = RunGuard();
+
   @override
-  Future<SummaryResult> summarize(String transcript) async {
+  Future<SummaryResult> summarize(String transcript) =>
+      _runs.run(() => _summarize(transcript));
+
+  Future<SummaryResult> _summarize(String transcript) async {
     final engine = await _load();
     final text = transcript.length > maxTranscriptChars
         ? transcript.substring(0, maxTranscriptChars)
@@ -185,6 +222,9 @@ class LlamaSummarizer implements Summarizer {
 
   @override
   Future<void> dispose() async {
+    // A model change in Settings replaces this object while a summary may be
+    // running: let it finish before the engine is unloaded (QA-007).
+    await _runs.whenIdle();
     final pending = _engine;
     _engine = null;
     if (pending != null) {

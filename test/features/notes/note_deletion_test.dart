@@ -188,6 +188,20 @@ void main() {
       expect(find.textContaining('cannot be recovered'), findsOneWidget);
     });
 
+    testWidgets('says a backup import will not bring the note back', (
+      tester,
+    ) async {
+      final id = await tester.runAsync(() => note()) as int;
+      await open(tester, id);
+      expect(
+        find.textContaining(
+          'importing it on this phone will not bring this '
+          'note back',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('Cancel keeps the note', (tester) async {
       final id = await tester.runAsync(() => note()) as int;
       await open(tester, id);

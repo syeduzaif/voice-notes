@@ -85,4 +85,22 @@ void main() {
     expect(ids.every((i) => i != null && i.length == 36), isTrue);
     expect(ids.toSet(), hasLength(2));
   });
+
+  test(
+    'finds a ticked task by its words and a note by its custom title',
+    () async {
+      final id = await note('uh so', summary: 'Errands');
+      await repo.saveSummary(id, 'Errands', ['Pay the plumber', 'Buy stamps']);
+      final tasks = (await db.select(db.notes).getSingle()).tasks;
+      await repo.setTaskDone(id, 0, true, expected: tasks);
+
+      expect(await repo.search('plumber').first, hasLength(1));
+      expect(await repo.search('stamps').first, hasLength(1));
+
+      await repo.renameNote(id, 'Quarterly chores');
+      expect(await repo.search('chores').first, hasLength(1));
+      await repo.renameNote(id, '');
+      expect(await repo.search('chores').first, isEmpty);
+    },
+  );
 }

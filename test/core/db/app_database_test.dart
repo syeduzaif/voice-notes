@@ -1,8 +1,14 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;
 import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/features/notes/data/notes_repository.dart';
+import 'package:voice_notes_local/features/settings/data/settings_repository.dart';
+import 'package:voice_notes_local/features/summarization/summarizer.dart';
+import 'package:voice_notes_local/features/transcription/spike_language.dart';
 
 /// Builds a database exactly as an older app version left it on a phone, so
 /// the upgrade runs against real old data instead of a fresh schema.
@@ -16,6 +22,7 @@ CREATE TABLE notes (
   transcript TEXT NOT NULL DEFAULT '',
   summary TEXT NOT NULL DEFAULT '',
   ${version >= 2 ? "tasks TEXT NOT NULL DEFAULT ''," : ''}
+  ${version >= 3 ? 'sync_id TEXT NULL,' : ''}
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   deleted_at INTEGER NULL
@@ -42,21 +49,57 @@ CREATE TABLE summary_runs (
 );
 ''');
   }
+  if (version >= 3) {
+    // The v3 search index and sync-id index, as the v3 app created them.
+    raw.execute('''
+CREATE UNIQUE INDEX notes_sync_id_idx ON notes(sync_id);
+CREATE VIRTUAL TABLE notes_fts USING fts5(
+  title, transcript, summary, tasks,
+  content='notes', content_rowid='id', tokenize='unicode61');
+CREATE TRIGGER notes_fts_ai AFTER INSERT ON notes BEGIN
+  INSERT INTO notes_fts(rowid, title, transcript, summary, tasks)
+  VALUES (new.id, new.title, new.transcript, new.summary, new.tasks); END;
+CREATE TRIGGER notes_fts_ad AFTER DELETE ON notes BEGIN
+  INSERT INTO notes_fts(notes_fts, rowid, title, transcript, summary, tasks)
+  VALUES ('delete', old.id, old.title, old.transcript, old.summary, old.tasks);
+END;
+CREATE TRIGGER notes_fts_au AFTER UPDATE ON notes BEGIN
+  INSERT INTO notes_fts(notes_fts, rowid, title, transcript, summary, tasks)
+  VALUES ('delete', old.id, old.title, old.transcript, old.summary, old.tasks);
+  INSERT INTO notes_fts(rowid, title, transcript, summary, tasks)
+  VALUES (new.id, new.title, new.transcript, new.summary, new.tasks); END;
+''');
+  }
   const when = 1700000000;
-  raw.execute(
-    'INSERT INTO notes (title, transcript, summary, created_at, updated_at) '
-    'VALUES (?, ?, ?, ?, ?)',
-    ['Groceries', 'buy milk and eggs tomorrow', 'Shopping list', when, when],
-  );
-  raw.execute(
-    'INSERT INTO notes (title, transcript, summary, created_at, updated_at) '
-    'VALUES (?, ?, ?, ?, ?)',
-    ['', 'call the dentist next week', '', when + 60, when + 60],
-  );
-  raw.execute(
-    'INSERT INTO notes (title, transcript, summary, created_at, updated_at, '
-    'deleted_at) VALUES (?, ?, ?, ?, ?, ?)',
+  final syncCol = version >= 3 ? ', sync_id' : '';
+  final syncVal = version >= 3 ? ', ?' : '';
+  void insert(List<Object?> v, {bool deleted = false, String? sync}) {
+    raw.execute(
+      'INSERT INTO notes (title, transcript, summary, created_at, updated_at'
+      '${deleted ? ', deleted_at' : ''}$syncCol) '
+      'VALUES (?, ?, ?, ?, ?${deleted ? ', ?' : ''}$syncVal)',
+      [...v, if (version >= 3) sync],
+    );
+  }
+
+  insert([
+    'Groceries',
+    'buy milk and eggs tomorrow',
+    'Shopping list',
+    when,
+    when,
+  ], sync: 'sync-groceries');
+  insert([
+    '',
+    'call the dentist next week',
+    '',
+    when + 60,
+    when + 60,
+  ], sync: 'sync-dentist');
+  insert(
     ['Old', 'deleted milk note', '', when + 120, when + 120, when + 180],
+    deleted: true,
+    sync: 'sync-old',
   );
   raw.execute('PRAGMA user_version = $version');
   return raw;
@@ -183,6 +226,94 @@ void main() {
     });
   });
 
+  group('upgrade from v3 (before settings)', () {
+    late AppDatabase db;
+    late NotesRepository repo;
+
+    setUp(() {
+      db = AppDatabase(NativeDatabase.opened(_oldDatabase(version: 3)));
+      repo = NotesRepository(db);
+    });
+
+    tearDown(() => db.close());
+
+    test('is at schema version 4', () {
+      expect(db.schemaVersion, 4);
+    });
+
+    test('keeps every note and its existing sync id', () async {
+      final all = await db.select(db.notes).get();
+      expect(all, hasLength(3));
+      expect(
+        {for (final n in all) n.transcript: n.syncId},
+        {
+          'buy milk and eggs tomorrow': 'sync-groceries',
+          'call the dentist next week': 'sync-dentist',
+          'deleted milk note': 'sync-old',
+        },
+      );
+    });
+
+    test('keeps the search index working', () async {
+      expect((await searchOnce(repo, 'milk')).map((n) => n.title), [
+        'Groceries',
+      ]);
+      await repo.create(title: 'Fresh');
+      expect(await searchOnce(repo, 'Fresh'), hasLength(1));
+    });
+
+    test('creates an empty AppSettings table that accepts values', () async {
+      expect(await db.select(db.appSettings).get(), isEmpty);
+      await SettingsRepository(db).setThemeMode(ThemeMode.dark);
+      expect((await SettingsRepository(db).load()).themeMode, ThemeMode.dark);
+    });
+  });
+
+  group('upgrade to v4 from older databases', () {
+    for (final from in [1, 2]) {
+      test('v$from gets AppSettings and keeps its notes', () async {
+        final db = AppDatabase(
+          NativeDatabase.opened(_oldDatabase(version: from)),
+        );
+        addTearDown(db.close);
+        expect(await db.select(db.appSettings).get(), isEmpty);
+        expect(await db.select(db.notes).get(), hasLength(3));
+        await SettingsRepository(db).setLanguage(SpikeLanguage.english);
+        expect(
+          (await SettingsRepository(db).load()).language,
+          SpikeLanguage.english,
+        );
+      });
+    }
+
+    test('reopening a v4 database does not re-run the upgrade', () async {
+      final raw = _oldDatabase(version: 3);
+      final first = AppDatabase(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+      );
+      await SettingsRepository(first).setSummaryModel(SummaryModel.qwen05);
+      final firstIds = {
+        for (final n in await first.select(first.notes).get()) n.id: n.syncId,
+      };
+      await first.close();
+      expect(raw.select('PRAGMA user_version').single.values.single, 4);
+
+      final second = AppDatabase(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+      );
+      // A re-run would fail on "table already exists" or lose the setting.
+      final prefs = await SettingsRepository(second).load();
+      final secondIds = {
+        for (final n in await second.select(second.notes).get()) n.id: n.syncId,
+      };
+      await second.close();
+      raw.close();
+
+      expect(prefs.summaryModel, SummaryModel.qwen05);
+      expect(secondIds, firstIds);
+    });
+  });
+
   group('fresh install', () {
     test('creates the sync index and search index from scratch', () async {
       final db = AppDatabase.inMemory();
@@ -205,6 +336,48 @@ void main() {
         throwsA(anything),
       );
       expect(await searchOnce(repo, 'alpha'), hasLength(1));
+    });
+
+    test('creates the empty AppSettings table', () async {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      expect(await db.select(db.appSettings).get(), isEmpty);
+    });
+  });
+  group('secure_delete (QA-004)', () {
+    test('is on for every connection the app opens', () async {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      final row = await db.customSelect('PRAGMA secure_delete').getSingle();
+      expect(row.data.values.single, 1);
+    });
+
+    test('erased note text is not left behind in the database file', () async {
+      final dir = await Directory.systemTemp.createTemp('securedel');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/n.sqlite');
+      final db = AppDatabase.file(file);
+      final repo = NotesRepository(db);
+      const secret = 'zebra-quartz-secret-passphrase-text';
+      final id = await repo.create();
+      await repo.updateTranscript(id, '$secret ${'x' * 3000}');
+      await repo.deleteNote(id);
+      await db.close();
+      final bytes = await file.readAsBytes();
+      expect(String.fromCharCodes(bytes).contains(secret), isFalse);
+    });
+
+    test('upgrading an old database and search work with it on', () async {
+      final raw = _oldDatabase(version: 3)
+        ..execute('PRAGMA secure_delete = ON');
+      final db = AppDatabase(NativeDatabase.opened(raw));
+      addTearDown(db.close);
+      final repo = NotesRepository(db);
+      expect(await db.select(db.notes).get(), hasLength(3));
+      final id = await repo.create(title: 'Fresh');
+      await repo.deleteNote(id);
+      expect(await searchOnce(repo, 'milk'), hasLength(1));
+      expect(await searchOnce(repo, 'Fresh'), isEmpty);
     });
   });
 }

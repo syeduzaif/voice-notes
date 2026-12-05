@@ -52,10 +52,15 @@ void main() {
 
   test('summarize saves summary, tasks and a run', () async {
     final c = containerWith(FakeSummarizer());
-    final id = await c.read(notesRepositoryProvider).create();
+    final repo = c.read(notesRepositoryProvider);
+    final id = await repo.create();
+    await repo.updateTranscript(id, _long);
 
-    await c.read(summarizationControllerProvider.notifier).summarize(id, _long);
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
 
+    expect(outcome, SummaryOutcome.saved);
     final note = (await db.select(db.notes).get()).single;
     expect(note.summary, 'Buy milk.');
     expect(note.tasks, 'Buy milk\nCall Sam');
@@ -69,8 +74,11 @@ void main() {
     final c = containerWith(FakeSummarizer(fail: true));
     final id = await c.read(notesRepositoryProvider).create();
 
-    await c.read(summarizationControllerProvider.notifier).summarize(id, _long);
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
 
+    expect(outcome, SummaryOutcome.failed);
     expect(c.read(summarizationControllerProvider)[id], SummaryStatus.failed);
     expect(await db.select(db.summaryRuns).get(), isEmpty);
   });
@@ -112,8 +120,7 @@ void main() {
   });
 
   test('default summary model is the 1.5B', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
+    final c = containerWith(FakeSummarizer());
     expect(c.read(selectedSummaryModelProvider), SummaryModel.qwen15);
   });
 
@@ -121,5 +128,41 @@ void main() {
     expect(SummaryModel.qwen05.bytes, 491400032);
     expect(SummaryModel.qwen05.megabytes, 469);
     expect(SummaryModel.qwen15.bytes, 1117320736);
+  });
+
+  test('a summary finishing after the user edited the transcript is dropped', () async {
+    final c = containerWith(FakeSummarizer());
+    final repo = c.read(notesRepositoryProvider);
+    final id = await repo.create();
+    await repo.updateTranscript(id, _long);
+
+    // The user corrects the text; then a run that started on the old text ends.
+    await repo.editTranscript(id, 'I need to buy bread tomorrow morning.');
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
+
+    expect(outcome, SummaryOutcome.dropped);
+    final note = (await db.select(db.notes).get()).single;
+    expect(note.summary, '');
+    expect(note.tasks, '');
+    expect(note.transcript, 'I need to buy bread tomorrow morning.');
+    // QA-002: remembered as dropped (the note screen shows a hint), no run row.
+    expect(c.read(summarizationControllerProvider)[id], SummaryStatus.dropped);
+    expect(await db.select(db.summaryRuns).get(), isEmpty);
+  });
+
+  test('a summary for a deleted note is dropped', () async {
+    final c = containerWith(FakeSummarizer());
+    final repo = c.read(notesRepositoryProvider);
+    final id = await repo.create();
+    await repo.updateTranscript(id, _long);
+    await repo.deleteNote(id);
+
+    final outcome = await c
+        .read(summarizationControllerProvider.notifier)
+        .summarize(id, _long);
+
+    expect(outcome, SummaryOutcome.dropped);
   });
 }

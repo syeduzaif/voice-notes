@@ -1,0 +1,18 @@
+{
+  "id": "already-done",
+  "title": "Flights are done",
+  "transcript": "Anna already booked the flights, so I do not need to do that. What is left is to renew my passport photo and pick up the suitcase from the attic.",
+  "expected_summary_keywords": [
+    "flights",
+    "passport",
+    "suitcase"
+  ],
+  "expected_tasks": [
+    "Renew the passport photo",
+    "Pick up the suitcase from the attic"
+  ],
+  "must_not_invent": [
+    "hotel",
+    "visa"
+  ]
+}

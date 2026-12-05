@@ -1,13 +1,23 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/features/backup/backup_crypto.dart';
 import 'package:voice_notes_local/features/backup/backup_service.dart';
 import 'package:voice_notes_local/features/notes/data/notes_repository.dart';
+import 'package:voice_notes_local/features/notes/task_list.dart';
+import 'package:voice_notes_local/features/settings/data/settings_repository.dart';
+import 'package:voice_notes_local/features/summarization/summarizer.dart';
+import 'package:voice_notes_local/features/transcription/spike_language.dart';
+import 'package:whisper_ggml/whisper_ggml.dart';
 
 const _fast = KdfParams(memoryKb: 64, iterations: 1);
 
 void main() {
+  group('settings and backups', settingsAndBackupTests);
+
   late AppDatabase a;
   late AppDatabase b;
   late NotesRepository repoA;
@@ -42,6 +52,34 @@ void main() {
     expect(copied.summary, 'Buy milk.');
     expect(copied.tasks, 'Buy milk');
     expect(copied.audioPath, isNull);
+  });
+
+  test('a backup round trip keeps ticked tasks and a custom title', () async {
+    final id = await repoA.create();
+    await repoA.updateTranscript(id, 'buy milk and call sam');
+    await repoA.saveSummary(id, 'Errands.', ['Buy milk', 'Call Sam']);
+    final tasks = (await a.select(a.notes).getSingle()).tasks;
+    await repoA.setTaskDone(id, 1, true, expected: tasks);
+    await repoA.renameNote(id, 'My errands');
+
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(file, 'pw-12345');
+
+    final copied = (await b.select(b.notes).get()).single;
+    expect(copied.title, 'My errands');
+    expect(copied.tasks, 'Buy milk\n[x] Call Sam');
+  });
+
+  test('an old backup with plain task lines imports as all open', () async {
+    final id = await repoA.create();
+    await repoA.updateTranscript(id, 'buy milk');
+    await repoA.saveSummary(id, 'Buy milk.', ['Buy milk', 'Call Sam']);
+
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(file, 'pw-12345');
+
+    final copied = (await b.select(b.notes).get()).single;
+    expect(parseTasks(copied.tasks).map((t) => t.done), [false, false]);
   });
 
   test('importing the same file twice is idempotent', () async {
@@ -159,5 +197,79 @@ void main() {
       throwsA(isA<BackupCryptoException>()),
     );
     expect(await b.select(b.notes).get(), isEmpty);
+  });
+
+  test('a transcript edited on one phone wins on the other', () async {
+    final id = await repoA.create(title: 'Talk');
+    await repoA.updateTranscript(id, 'buy mlik');
+    final first = await BackupService(a).export('pw-12345', params: _fast);
+    await BackupService(b).import(first, 'pw-12345');
+
+    await repoA.editTranscript(id, 'buy milk');
+    final second = await BackupService(a).export('pw-12345', params: _fast);
+    final summary = await BackupService(b).import(second, 'pw-12345');
+
+    expect(summary.updated, 1);
+    expect((await b.select(b.notes).get()).single.transcript, 'buy milk');
+  });
+}
+
+void settingsAndBackupTests() {
+  late AppDatabase a;
+  late AppDatabase b;
+
+  setUp(() {
+    a = AppDatabase.inMemory();
+    b = AppDatabase.inMemory();
+  });
+  tearDown(() async {
+    await a.close();
+    await b.close();
+  });
+
+  test('a backup does not contain any setting key or value', () async {
+    await NotesRepository(a).create(title: 'Groceries');
+    final settings = SettingsRepository(a);
+    await settings.setThemeMode(ThemeMode.dark);
+    await settings.setSummaryModel(SummaryModel.qwen05);
+    await settings.setLanguage(SpikeLanguage.english);
+    await settings.setWhisperModel(WhisperModel.small);
+    await settings.setFirstRunDone();
+
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+    final plain = utf8.decode(await decryptBackup(file, 'pw-12345'));
+
+    expect(plain, contains('Groceries'));
+    for (final secret in [
+      SettingKey.themeMode,
+      SettingKey.summaryModel,
+      SettingKey.language,
+      SettingKey.whisperModel,
+      SettingKey.firstRunDone,
+      'dark',
+      'qwen05',
+      'english',
+      'small',
+      'app_settings',
+    ]) {
+      expect(plain, isNot(contains(secret)), reason: secret);
+    }
+  });
+
+  test('importing a backup leaves this phone settings alone', () async {
+    final id = await NotesRepository(a).create(title: 'From A');
+    await NotesRepository(a).updateTranscript(id, 'older backup text');
+    // The file has no settings at all, like every backup made before v4.
+    final file = await BackupService(a).export('pw-12345', params: _fast);
+
+    await SettingsRepository(b).setThemeMode(ThemeMode.light);
+    await SettingsRepository(b).setLanguage(SpikeLanguage.english);
+    final summary = await BackupService(b).import(file, 'pw-12345');
+
+    expect(summary.added, 1);
+    final prefs = await SettingsRepository(b).load();
+    expect(prefs.themeMode, ThemeMode.light);
+    expect(prefs.language, SpikeLanguage.english);
+    expect(await b.select(b.appSettings).get(), hasLength(2));
   });
 }

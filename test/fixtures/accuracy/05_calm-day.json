@@ -1,0 +1,17 @@
+{
+  "id": "calm-day",
+  "title": "A calm day",
+  "transcript": "Today was a calm day. The weather was sunny, I walked by the river and had lunch with an old friend. There is nothing I need to do, I just wanted to remember it.",
+  "expected_summary_keywords": [
+    "sunny",
+    "river",
+    "lunch",
+    "friend"
+  ],
+  "expected_tasks": [],
+  "must_not_invent": [
+    "appointment",
+    "deadline",
+    "buy"
+  ]
+}

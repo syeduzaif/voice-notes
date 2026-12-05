@@ -15,7 +15,8 @@ Future<bool> confirmAndDeleteNote(
       title: const Text('Delete this note?'),
       content: const Text(
         'The text and the recording are erased from this phone and cannot '
-        'be recovered. A backup file you saved earlier is not changed.',
+        'be recovered. A backup file you saved earlier is not changed, but '
+        'importing it on this phone will not bring this note back.',
       ),
       actions: [
         TextButton(
@@ -23,6 +24,10 @@ Future<bool> confirmAndDeleteNote(
           child: const Text('Cancel'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(ctx).colorScheme.error,
+            foregroundColor: Theme.of(ctx).colorScheme.onError,
+          ),
           onPressed: () => Navigator.pop(ctx, true),
           child: const Text('Delete'),
         ),

@@ -1,0 +1,18 @@
+{
+  "id": "dentist",
+  "title": "Dentist and invoice",
+  "transcript": "Remember to call the dentist to move my appointment from Tuesday to Thursday. Also send the invoice to the print shop before the end of the week.",
+  "expected_summary_keywords": [
+    "dentist",
+    "appointment",
+    "invoice"
+  ],
+  "expected_tasks": [
+    "Call the dentist to move the appointment to Thursday",
+    "Send the invoice to the print shop"
+  ],
+  "must_not_invent": [
+    "doctor",
+    "monday"
+  ]
+}

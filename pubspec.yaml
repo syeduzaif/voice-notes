@@ -1,7 +1,7 @@
 name: voice_notes_local
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.5
@@ -32,7 +32,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-# Ship only llama.cpp (GGUF) with the compact CPU profile. The default also
+# Ship only llama.cpp (GGUF), CPU only, default CPU profile (the compact
+# profile made summaries about twice as slow, so it is not used). The default also
 # bundles LiteRT-LM, Vulkan and WebGPU runtimes this app never uses (~68 MB).
 hooks:
   user_defines:

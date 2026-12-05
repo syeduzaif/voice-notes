@@ -9,6 +9,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/log.dart';
+import '../../core/widgets/error_card.dart';
+import '../../core/widgets/error_copy.dart';
+import 'backup_models.dart';
 import 'backup_crypto.dart';
 import 'backup_service.dart';
 import 'merge.dart';
@@ -139,6 +142,17 @@ Future<void> _message(BuildContext context, String title, String body) {
   );
 }
 
+/// The card for a failed import. Fixed text only: the exception is never
+/// shown (screens.md 11).
+ErrorCopy backupImportErrorCopy(Object e) => switch (e) {
+  BackupCryptoException(kind: BackupCryptoFailure.wrongPassphrase) =>
+    ErrorCopies.backupWrongPassphrase,
+  BackupCryptoException() => ErrorCopies.backupCorrupted,
+  BackupVersionException() => ErrorCopies.backupTooNew,
+  FormatException() => ErrorCopies.backupCorrupted,
+  _ => ErrorCopies.backupImportFailed,
+};
+
 enum BackupDestination { saveToFile, share }
 
 String _backupFileName() {
@@ -196,7 +210,7 @@ Future<void> exportBackup(
   } catch (e, st) {
     loge('backup', 'export failed', e, st);
     if (context.mounted) {
-      await _message(context, 'Export failed', 'Could not create the backup.');
+      await showErrorDialog(context, ErrorCopies.backupExportFailed);
     }
   }
 }
@@ -205,54 +219,53 @@ Future<void> exportBackup(
 Future<void> importBackup(BuildContext context, WidgetRef ref) async {
   final picked = await FilePicker.pickFile();
   if (picked == null || !context.mounted) return;
-  final passphrase = await askPassphrase(
-    context,
-    title: 'Open backup',
-    message: 'Enter the passphrase this backup was encrypted with.',
-  );
-  if (passphrase == null || !context.mounted) return;
-  try {
-    final bytes = await picked.readAsBytes();
+  while (true) {
     if (!context.mounted) return;
-    final sw = Stopwatch()..start();
-    final MergeSummary summary = await _withProgress(
+    final passphrase = await askPassphrase(
       context,
-      'Decrypting backup...',
-      () {
-        return ref.read(backupServiceProvider).import(bytes, passphrase);
-      },
+      title: 'Open backup',
+      message: 'Enter the passphrase this backup was encrypted with.',
     );
-    logd(
-      'backup',
-      'imported in ${sw.elapsedMilliseconds}ms '
-          'added=${summary.added} updated=${summary.updated} '
-          'unchanged=${summary.unchanged} keptLocal=${summary.keptLocal}',
-    );
-    if (!context.mounted) return;
-    await _message(
-      context,
-      'Backup restored',
-      'Added: ${summary.added}\n'
-          'Updated from backup (backup was newer): ${summary.updated}\n'
-          'Kept this phone\'s version (it was newer): ${summary.keptLocal}\n'
-          'Already identical: ${summary.unchanged}\n\n'
-          'Audio recordings are not included in backups.',
-    );
-  } on BackupCryptoException catch (e) {
-    if (context.mounted) await _message(context, 'Could not open backup', '$e');
-  } on FormatException catch (e, st) {
-    loge('backup', 'bad backup contents', e, st);
-    if (context.mounted) {
+    if (passphrase == null || !context.mounted) return;
+    try {
+      final bytes = await picked.readAsBytes();
+      if (!context.mounted) return;
+      final sw = Stopwatch()..start();
+      final MergeSummary summary = await _withProgress(
+        context,
+        'Decrypting backup...',
+        () {
+          return ref.read(backupServiceProvider).import(bytes, passphrase);
+        },
+      );
+      logd(
+        'backup',
+        'imported in ${sw.elapsedMilliseconds}ms '
+            'added=${summary.added} updated=${summary.updated} '
+            'unchanged=${summary.unchanged} keptLocal=${summary.keptLocal}',
+      );
+      if (!context.mounted) return;
       await _message(
         context,
-        'Could not open backup',
-        'This backup was made by a newer or different version of the app.',
+        'Backup restored',
+        'Added: ${summary.added}\n'
+            'Updated from backup (backup was newer): ${summary.updated}\n'
+            'Kept this phone\'s version (it was newer): ${summary.keptLocal}\n'
+            'Already identical: ${summary.unchanged}\n\n'
+            'Audio recordings are not included in backups.',
       );
-    }
-  } catch (e, st) {
-    loge('backup', 'import failed', e, st);
-    if (context.mounted) {
-      await _message(context, 'Import failed', 'Could not restore the backup.');
+      return;
+    } catch (e, st) {
+      loge('backup', 'import failed', e, st);
+      if (!context.mounted) return;
+      final copy = backupImportErrorCopy(e);
+      final wrongPassphrase = copy.id == ErrorCopies.backupWrongPassphrase.id;
+      final again = await showErrorDialog(
+        context,
+        copy,
+        actionLabel: wrongPassphrase ? 'Try again' : 'OK',
+      );
+      if (!wrongPassphrase || !again || !context.mounted) return;
     }
   }
 }

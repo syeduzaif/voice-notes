@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -47,19 +48,33 @@ class SummaryRuns extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
-@DriftDatabase(tables: [Notes, TranscriptionRuns, SummaryRuns])
+/// Device preferences as key and value text (theme, summary model, language).
+/// Never exported in backups: they belong to this phone (D-012).
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
+@DriftDatabase(tables: [Notes, TranscriptionRuns, SummaryRuns, AppSettings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// In-memory database for tests.
-  AppDatabase.inMemory() : super(NativeDatabase.memory());
+  AppDatabase.inMemory() : super(NativeDatabase.memory(setup: _configure));
+
+  /// Database in a given file (used by tests; the app uses
+  /// [openAppDatabase]).
+  AppDatabase.file(File file) : super(NativeDatabase(file, setup: _configure));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   // v2: Notes.tasks + SummaryRuns. v3: Notes.syncId (backfilled) + full-text
-  // search index. Installed phones already hold older databases, so upgrade in
-  // place instead of dropping data.
+  // search index. v4: AppSettings table (additive). Installed phones already
+  // hold older databases, so upgrade in place instead of dropping data.
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
@@ -83,6 +98,9 @@ class AppDatabase extends _$AppDatabase {
         }
         await _createSyncIndex();
         await _createSearchIndex();
+      }
+      if (from < 4) {
+        await m.createTable(appSettings);
       }
     },
   );
@@ -122,11 +140,20 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
+/// Runs on every connection when it opens, before migrations.
+///
+/// `secure_delete` makes SQLite overwrite deleted content (including FTS index
+/// pages) with zeros instead of leaving it in free pages, so erased note text
+/// cannot be read back from the file (QA-004). It is a per-connection setting
+/// that changes no stored format, so migrations and FTS are unaffected.
+void _configure(sqlite.Database db) => db.execute('PRAGMA secure_delete = ON');
+
 LazyDatabase openAppDatabase() {
   return LazyDatabase(() async {
     final dir = await getApplicationDocumentsDirectory();
     return NativeDatabase.createInBackground(
       File(p.join(dir.path, 'voice_notes.sqlite')),
+      setup: _configure,
     );
   });
 }

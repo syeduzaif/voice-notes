@@ -2,6 +2,11 @@ import 'dart:convert';
 
 /// A note as stored in a backup. Audio files and benchmark runs are not
 /// included: a backup carries text only (transcript, summary, tasks).
+/// The backup was written by a different app version than this one reads.
+class BackupVersionException extends FormatException {
+  const BackupVersionException(super.message);
+}
+
 class BackupNote {
   const BackupNote({
     required this.syncId,
@@ -99,7 +104,7 @@ class BackupPayload {
     }
     final version = decoded['version'];
     if (version != currentVersion) {
-      throw FormatException('Unsupported backup version: $version');
+      throw BackupVersionException('Unsupported backup version: $version');
     }
     final notes = decoded['notes'];
     final exportedAt = decoded['exportedAt'];

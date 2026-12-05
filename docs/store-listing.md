@@ -18,20 +18,25 @@ depends on Google's current rules; check it in Play Console before relying on it
 > • Private by design. Recording, transcription and summaries run on your
 >   device. No account, no ads, no analytics.
 > • Works offline. After a one-time model download, no internet is needed.
-> • Speech to text, best in English. Urdu is experimental and less accurate.
+> • Speech to text, built for English. Other languages are not supported.
 > • Automatic summary and task list for each note.
+> • Fix mistakes: edit the transcript on the note screen.
+> • Copy or share a note as plain text. You choose what to include.
 > • Search across titles, transcripts, summaries and tasks.
 > • Encrypted backup. Export your notes with a passphrase only you know, and
 >   import them on another phone.
 >
-> The first transcription downloads a speech model (about 78 MB). The first
-> summary asks before downloading a language model (about 1.1 GB, or a smaller
-> 470 MB option). Both come from Hugging Face. No note content is sent.
+> On first launch the app explains two one-time downloads and starts them only
+> when you tap Download: a speech model (about 78 MB) and a language model for
+> summaries (about 1.1 GB, or a smaller 470 MB option). You can skip and the app
+> asks before downloading later. Both come from Hugging Face. No note content is
+> sent.
 
 (Keep the claims to what is verified: on-device, search, encrypted backup, and
-English transcription. Do **not** advertise Urdu as supported: in our spike the
-default model mostly returned English for Urdu or mixed speech, and the larger
-model was too slow to use (see the README results). Summary quality on short or
+English transcription. Do **not** advertise Urdu or any other language: Urdu was
+removed from the language list (D-017) because in our spike the default model
+mostly returned English for Urdu or mixed speech, and the larger model was too
+slow to use (see the README results). Summary quality on short or
 noisy notes is also limited, and it inherits transcription mistakes.)
 
 **Category:** Productivity
@@ -78,7 +83,7 @@ No location, contacts, storage, camera or notification permissions.
 
 | Asset | Spec (**verify**) | Status |
 |---|---|---|
-| App icon | 512 x 512 PNG, plus the launcher icon in the app | **Missing. The app still uses the default Flutter logo.** |
+| App icon | 512 x 512 PNG, plus the launcher icon in the app | Launcher icon done; 512 px store icon to export |
 | Feature graphic | 1024 x 500 | Missing |
 | Phone screenshots | at least 2, up to 8 | Missing |
 | Short promo video (optional) | YouTube link | The 2-minute demo can double as this |
@@ -92,22 +97,37 @@ Screenshots worth taking (use harmless sample text, not private notes):
 
 ## Release checklist
 
-Blockers (fix before submitting):
-
-- [ ] Replace the default Flutter launcher icon.
-- [ ] Hosted privacy policy URL (see below).
-- [ ] Fill in the contact email and publish date in the policy.
+Full procedure and owner steps: `docs/release/RELEASING.md`.
 
 Done:
 
-- [x] Release signing with an upload key (kept outside the repo; **back it up**).
+- [x] Launcher icon replaced (cream microphone on deep teal). The 512 x 512 store
+      icon is still to be exported.
+- [x] Release signing with an upload key, set up locally (kept outside the repo;
+      **back it up**). The release workflow signs only if the four GitHub
+      secrets exist; none have been added yet.
+- [x] Release workflow on `v*` tags (`.github/workflows/release.yml`): format,
+      analyze, tests, `.aab` and APK as artifacts. Not yet run (needs a pushed tag).
 - [x] Delete a note (trash icon, or long-press in the list). It erases the
       text and the recording, not just hides them, and a backup made afterwards
       holds none of that text.
 - [x] App label is "Voice Notes".
 - [x] Android cloud backup and device transfer disabled, so the "nothing leaves
       the device" statement in the policy is true.
-- [x] arm64-only release build, 65 MB APK / about 51 MB app bundle.
+- [x] arm64-only release build, 65 MB APK / about 51 MB app bundle (measured on
+      0.1.0; re-measure for 0.2.0, **unverified**).
+- [x] Version 0.2.0+2 and `CHANGELOG.md`.
+
+Blockers (owner, before submitting):
+
+- [ ] Hosted privacy policy URL (see below); replace `[PUBLIC URL]` and set
+      `kPrivacyPolicyUrl` in `lib/core/app_info.dart` (Settings hides the
+      Privacy policy row while it is empty).
+- [ ] Contact email (`[CONTACT EMAIL]`) and effective date in the policy.
+- [ ] Add the four signing secrets to GitHub, or upload a locally signed bundle.
+- [ ] Feature graphic, store icon, phone screenshots (see "Assets still to make").
+- [ ] Walk the manual phone checklist in `docs/qa/test-plan.md` (never run on
+      hardware: v3 to v4 migration, first run, TalkBack, large font).
 
 Account and process (**verify** all of these in Play Console):
 
@@ -116,8 +136,8 @@ Account and process (**verify** all of these in Play Console):
       number of testers for a minimum number of days before production access.
       Check the current numbers and start this early, because it sets the
       calendar.
-- [ ] Upload the signed `.aab` (`flutter build appbundle --release`) with Play
-      App Signing enabled.
+- [ ] Upload the signed `.aab` (from the release workflow or
+      `flutter build appbundle --release`) with Play App Signing enabled.
 - [ ] Target API level meets Play's current requirement.
 - [ ] Test on at least one more phone than the Motorola Edge 2024, ideally a
       lower-memory one (the 1.5B summary model needs about 1.1 GB of storage
@@ -134,5 +154,6 @@ Play requires a public URL, and the repo is private. Options:
 
 ## Version
 
-Current build: `0.1.0` (build 1). Bump `version:` in `pubspec.yaml` for each
-upload; Play rejects a repeated build number.
+Current build: `0.2.0` (build 2). Bump `version:` in `pubspec.yaml` and
+`kAppVersion` in `lib/core/app_info.dart` together for each upload; Play rejects
+a repeated build number.

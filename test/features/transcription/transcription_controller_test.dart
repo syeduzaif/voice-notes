@@ -56,6 +56,26 @@ void main() {
     return c;
   }
 
+  test(
+    'a finished transcription does not overwrite text the user typed',
+    () async {
+      final c = containerWith(FakeTranscriber());
+      final repo = c.read(notesRepositoryProvider);
+      final id = await repo.create(audioPath: wavPath);
+      await repo.updateTranscript(id, 'typed by hand');
+
+      await c
+          .read(transcriptionControllerProvider.notifier)
+          .transcribe(id, wavPath);
+
+      expect(
+        (await db.select(db.notes).get()).single.transcript,
+        'typed by hand',
+      );
+      expect(c.read(transcriptionControllerProvider), isEmpty);
+    },
+  );
+
   test('success saves transcript and a benchmark run', () async {
     final c = containerWith(FakeTranscriber());
     final id = await c.read(notesRepositoryProvider).create(audioPath: wavPath);
@@ -92,7 +112,11 @@ void main() {
 
 void modelSelectionTests() {
   test('selected model defaults to tiny and can switch to base', () {
-    final c = ProviderContainer();
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final c = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
     addTearDown(c.dispose);
     expect(c.read(selectedModelProvider), WhisperModel.tiny);
     c.read(selectedModelProvider.notifier).select(WhisperModel.base);
@@ -102,11 +126,15 @@ void modelSelectionTests() {
 
 void languageSelectionTests() {
   test('language defaults to auto-detect and can be set to Urdu', () {
-    final c = ProviderContainer();
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final c = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
     addTearDown(c.dispose);
     expect(c.read(selectedLanguageProvider), SpikeLanguage.auto);
     expect(c.read(selectedLanguageProvider).code, 'auto');
-    c.read(selectedLanguageProvider.notifier).select(SpikeLanguage.urdu);
-    expect(c.read(selectedLanguageProvider).code, 'ur');
+    c.read(selectedLanguageProvider.notifier).select(SpikeLanguage.english);
+    expect(c.read(selectedLanguageProvider).code, 'en');
   });
 }

@@ -282,3 +282,22 @@ Entry format: `### [role] title`, then what, why, files, checks, skills used.
 - Suite note: widget tests (notably `first_run_page_test`) were very slow and one
   timed out at 10 minutes while other flutter processes were running on the
   machine; see the report for the rerun result.
+
+### [manager] Features 4 and 5, QA merge, privacy text
+- The developer run for bug fixes plus features 4 and 5 finished its commits
+  (`669c221`, `c198737`, `eb74765` bug fixes; `fdb5145`, `916f420`, `6f76d26`
+  features) but hung on its final test run for hours; I stopped it and verified
+  the result myself: format and analyze clean, 394 tests passing, then 396 after
+  the UI review.
+- Feature 4, edit note title: rename dialog on the note screen; clearing the
+  field returns to the derived title (`rename_note_dialog.dart`, `title_edit.dart`).
+- Feature 5, tick-off tasks: `[x] ` prefix per D-013 (`task_list.dart`); share
+  text marks tasks as `- [x]` / `- [ ]`; a new summary asks before replacing
+  ticked tasks; search and backup round trips tested with ticks and custom titles.
+- Merged `overnight/qa` (QA-001 to QA-008, regression tests under `test/qa`).
+- QA-003 fixed: `docs/privacy-policy.md` and `docs/store-listing.md` now describe
+  the first-run download flow (downloads only start when the user taps
+  Download; skipping keeps ask-before-download on demand) and no longer mention
+  "re-transcribe".
+- REVIEW: QA-001, 002, 004 to 007 are low severity and still open
+  (`docs/qa/bugs.md`).

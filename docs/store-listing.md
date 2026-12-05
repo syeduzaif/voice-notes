@@ -26,9 +26,11 @@ depends on Google's current rules; check it in Play Console before relying on it
 > • Encrypted backup. Export your notes with a passphrase only you know, and
 >   import them on another phone.
 >
-> The first transcription downloads a speech model (about 78 MB). The first
-> summary asks before downloading a language model (about 1.1 GB, or a smaller
-> 470 MB option). Both come from Hugging Face. No note content is sent.
+> On first launch the app explains two one-time downloads and starts them only
+> when you tap Download: a speech model (about 78 MB) and a language model for
+> summaries (about 1.1 GB, or a smaller 470 MB option). You can skip and the app
+> asks before downloading later. Both come from Hugging Face. No note content is
+> sent.
 
 (Keep the claims to what is verified: on-device, search, encrypted backup, and
 English transcription. Do **not** advertise Urdu as supported: in our spike the

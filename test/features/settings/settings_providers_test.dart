@@ -75,6 +75,28 @@ void main() {
     expect(c.read(settingsProvider).themeMode, ThemeMode.dark);
   });
 
+  test('a choice made while loading keeps the other stored settings', () async {
+    final repo = SettingsRepository(db);
+    await repo.setLanguage(SpikeLanguage.english);
+    await repo.setWhisperModel(WhisperModel.base);
+    await repo.setSummaryModel(SummaryModel.qwen05);
+    final c = open();
+    final n = c.read(settingsProvider.notifier);
+    final write = n.setThemeMode(ThemeMode.dark);
+    await n.loaded;
+    await write;
+    final prefs = c.read(settingsProvider);
+    expect(prefs.themeMode, ThemeMode.dark);
+    expect(prefs.language, SpikeLanguage.english);
+    expect(prefs.whisperModel, WhisperModel.base);
+    expect(prefs.summaryModel, SummaryModel.qwen05);
+    // Later writes must not bring the dropped values back to the defaults.
+    await n.setThemeMode(ThemeMode.light);
+    final stored = await repo.load();
+    expect(stored.language, SpikeLanguage.english);
+    expect(stored.whisperModel, WhisperModel.base);
+  });
+
   test('a database that cannot be read leaves the defaults', () async {
     final broken = AppDatabase.inMemory();
     await broken.close();

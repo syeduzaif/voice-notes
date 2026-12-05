@@ -196,6 +196,15 @@ void main() {
         find.byKey(const ValueKey('error-backup-wrong-passphrase')),
         findsOneWidget,
       );
+      // The card hugs its text. It once stretched to fill the whole dialog.
+      expect(
+        tester
+            .getSize(
+              find.byKey(const ValueKey('error-backup-wrong-passphrase')),
+            )
+            .height,
+        lessThan(200),
+      );
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(result, isTrue);

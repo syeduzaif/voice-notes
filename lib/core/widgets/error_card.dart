@@ -45,6 +45,9 @@ class ErrorCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
+          // Shrink to the content: inside a dialog the available height is
+          // bounded, and a Column would otherwise stretch to fill all of it.
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Semantics(

@@ -18,6 +18,7 @@ import 'first_run_fakes.dart';
 class _BrokenDb extends Mock implements AppDatabase {}
 
 void main() {
+  _dfTests();
   late AppDatabase db;
   late Directory tmp;
   late FakeDownloader downloader;
@@ -376,5 +377,22 @@ void main() {
     expect(progressPercent(50, 100), 50);
     expect(progressPercent(500, 100), 100);
     expect(progressPercent(5, -1), 0);
+  });
+}
+
+void _dfTests() {
+  group('parseDfFreeBytes', () {
+    test('reads the Available column of df -k', () {
+      const out =
+          'Filesystem 1K-blocks Used Available Use% Mounted on\n'
+          '/dev/block/dm-9 113000000 60000000 52000000 54% /data\n';
+      expect(parseDfFreeBytes(out), 52000000 * 1024);
+    });
+
+    test('unrecognised output gives null', () {
+      expect(parseDfFreeBytes(''), isNull);
+      expect(parseDfFreeBytes('only one line'), isNull);
+      expect(parseDfFreeBytes('h\nfs a b c'), isNull);
+    });
   });
 }

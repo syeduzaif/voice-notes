@@ -1,0 +1,112 @@
+name: Release
+
+# Runs when a version tag such as v0.2.0 is pushed. It builds an app bundle
+# (.aab) and an APK and uploads them as workflow artifacts. It does NOT create
+# a GitHub release and does NOT publish to Google Play (a release object would
+# make the artifacts public on a public repo; the owner decides that by hand).
+#
+# Signing: the upload key is used only when all four secrets exist. Otherwise
+# the build falls back to the debug key (see android/app/build.gradle.kts) and
+# the run prints a notice that the artifact is NOT store-ready.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Secrets are exposed only as env vars of this job and are never echoed.
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check tag matches pubspec version
+        run: |
+          pub=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$pub" != "$tag" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match pubspec version ${pub}"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Decide signing mode
+        id: signing
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] \
+             && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secrets are missing. Building with the DEBUG key. These artifacts are NOT store-ready and Google Play will reject them."
+            echo "**NOTICE: debug-signed build, NOT store-ready (signing secrets missing).**" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up upload key
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          set +x
+          umask 077
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          {
+            printf 'storeFile=%s\n' "$keystore"
+            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > android/key.properties
+          echo "Upload key configured (values not shown)."
+
+      - name: Build app bundle
+        run: flutter build appbundle --release
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Release build ${GITHUB_REF_NAME}"
+            if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+              echo "Signed with the upload key."
+            else
+              echo "**Debug-signed. NOT store-ready.**"
+            fi
+            echo
+            ls -l build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-release.apk \
+              | awk '{print "- " $9 " (" $5 " bytes)"}'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-notes-${{ github.ref_name }}-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'DEBUG-SIGNED-not-store-ready' }}
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error

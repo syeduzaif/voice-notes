@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to Voice Notes. Format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow the
+`version:` in `pubspec.yaml` (`name+build`).
+
+## [Unreleased]
+
+Planned for v1.0 but not built yet: error, offline and permission states
+(feature 6), storage and model management (feature 7), a fixed accuracy test set
+(feature 8). See `docs/product/prd-v1.md`.
+
+## [0.2.0] - build 2 (not yet published)
+
+### Added
+- First-run flow: welcome, summary-model choice (Better 1.5B preselected, Quick
+  0.5B offered), download progress with cancel, and a microphone explanation
+  before the system prompt. Nothing downloads until you tap Download; Skip is
+  available.
+- Settings screen: appearance (System, Light, Dark), summary quality,
+  transcription language and speech model, backup (save, share, import),
+  benchmarks, and About (version, privacy statement, licenses). Settings are
+  stored on the device (database schema v4, upgraded in place).
+- Rename a note title; clearing the field returns to the automatic title.
+- Tick off tasks on the note screen. Shared text marks tasks `- [x]` / `- [ ]`.
+  Generating a new summary asks before replacing ticked tasks.
+- Edit the transcript, and copy or share a note as plain text.
+- New launcher icon (cream microphone on deep teal).
+- Release pipeline: `.github/workflows/release.yml` on `v*` tags, and
+  `docs/release/RELEASING.md`.
+
+### Changed
+- New teal and cream visual design with light and dark themes that follow the
+  system; restyled notes list (search field in the list, card rows, empty
+  states) and note screen (summary, tasks and transcript cards). Recording is a
+  bottom panel.
+- The notes list app bar is now a single Settings icon; the model, language,
+  benchmarks and backup menus moved into Settings. Nothing was removed.
+- Model downloader: exact size check, classified failures (network, server,
+  storage, incomplete), 60 second stall timeout, partial files removed on every
+  failure.
+- iOS deployment target raised to 15.6 (needed by the speech plugin).
+
+### Fixed
+- A settings choice made before settings finished loading no longer discards
+  the other stored settings.
+- A late summary that could not be saved is reported instead of treated as saved.
+- Transcript save decides refusal or no-op before writing.
+- Privacy policy and store text now describe the first-run download flow.
+- Visual fixes from the screenshot review: red delete confirmation, rename
+  helper text, right-to-left task rows, error card alignment, duplicate list
+  preview, summary cue only shown when a summary exists.
+
+### Known limitations
+- Verified by tests only, not on a phone: the v3 to v4 migration on the
+  installed database, TalkBack, 200% system font, Urdu font rendering, and real
+  model downloads over a network. See `docs/qa/test-plan.md`.
+- The iOS simulator build does not link (see `docs/overnight/LOG.md`); a real
+  iPhone build is unaffected. iOS has not been tested on a device.
+- Urdu transcription remains experimental. Open low-severity bugs are listed in
+  `docs/qa/bugs.md`.
+
+## [0.1.0] - build 1
+
+First working version: record, on-device transcription (English first, Urdu
+experimental), on-device summary and task list, search, delete, and encrypted
+backup and restore. See the README for the measured spike results.

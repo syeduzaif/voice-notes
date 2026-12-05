@@ -161,7 +161,7 @@ Copied from the README (one phone, one run each, mostly debug builds):
 | 1.5B summary, release build | 10-11 s |
 | Release APK | 186 MB to 65 MB |
 | Backup export | 814 ms (debug) |
-| Tests at `e21aec4` | 396 passing, 20 skipped (screenshot harness) |
+| Tests at the 0.2.0 build | 471 passing, 20 skipped (screenshot harness) |
 
 Not measured: release-build transcription timing, battery, memory, and
 accuracy on a fixed test set.

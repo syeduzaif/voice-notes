@@ -6,9 +6,8 @@ All notable changes to Voice Notes. Format follows
 
 ## [Unreleased]
 
-Planned for v1.0 but not built yet: error, offline and permission states
-(feature 6), storage and model management (feature 7), a fixed accuracy test set
-(feature 8). See `docs/product/prd-v1.md`.
+Planned for v1.0 but not built yet: storage and model management (feature 7)
+and a fixed accuracy test set (feature 8). See `docs/product/prd-v1.md`.
 
 ## [0.2.0] - build 2 (not yet published)
 
@@ -26,6 +25,10 @@ Planned for v1.0 but not built yet: error, offline and permission states
   Generating a new summary asks before replacing ticked tasks.
 - Edit the transcript, and copy or share a note as plain text.
 - New launcher icon (cream microphone on deep teal).
+- Clear error, offline, low-storage and permission messages with next steps
+  (Retry, Continue without it, Type it yourself) on first run, the note screen,
+  recording, backup import and export, and app start. Fixed wording; raw error
+  text is never shown.
 - Release pipeline: `.github/workflows/release.yml` on `v*` tags, and
   `docs/release/RELEASING.md`.
 
@@ -42,6 +45,14 @@ Planned for v1.0 but not built yet: error, offline and permission states
 - iOS deployment target raised to 15.6 (needed by the speech plugin).
 
 ### Fixed
+- Erased note text no longer lingers in free database pages (secure delete is on).
+- A transcription or summary that finishes after a note was deleted no longer adds
+  a timing record.
+- A summary dropped because the transcript was edited now shows a hint and logs
+  no run.
+- Cancel then Download no longer lets two downloads share one partial file, and
+  stale partial files are cleaned up at app start.
+- Changing the summary model during a summary no longer stops the running one.
 - A settings choice made before settings finished loading no longer discards
   the other stored settings.
 - A late summary that could not be saved is reported instead of treated as saved.

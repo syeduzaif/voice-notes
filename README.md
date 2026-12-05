@@ -203,7 +203,7 @@ accuracy should be read into the tables above beyond what they say.
 
 ## Testing and CI
 
-As of commit `e21aec4`: **396 tests pass, 20 are skipped** (the screenshot
+As of the 0.2.0 build: **471 tests pass, 20 are skipped** (the screenshot
 harness, which only runs with `SCREENSHOTS=1`). These numbers will change; rerun
 `flutter test` for current ones.
 

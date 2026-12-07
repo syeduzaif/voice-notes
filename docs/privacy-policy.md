@@ -1,7 +1,7 @@
 # Voice Notes: Privacy Policy
 
-**Effective date:** 6 December 2026
-**Developer:** Syed Uzaif
+**Effective date:** 7 December 2026
+**Developer:** AL Saddat
 **Contact:** syeduzaifamin@gmail.com
 
 Voice Notes records your voice, turns it into text, and writes a short summary

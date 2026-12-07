@@ -384,6 +384,41 @@ void main() {
       });
     });
 
+    // Clean sample notes for the Play Store screenshots: no errors, no spinner,
+    // no other language (the store text says English only).
+    testWidgets('clean list for the store', skip: skip, (tester) async {
+      Future<void> note(String summary, {List<String> tasks = const []}) =>
+          addNote(
+            tester,
+            transcript: summary,
+            summary: summary,
+            tasks: tasks,
+            audio: '/tmp/${summary.hashCode}.wav',
+          );
+      await note(
+        'Weekend plan. Book the train tickets and pack on Friday evening.',
+      );
+      await note(
+        'Dentist on Friday. Move the appointment and collect the parcel '
+        'before noon.',
+        tasks: ['Move the appointment', 'Collect the parcel'],
+      );
+      await note(
+        'New route to work. Try it on Thursday and see if it saves ten minutes.',
+      );
+      await addNote(
+        tester,
+        transcript: 'Short quick thought about lunch.',
+        summary: 'Lunch plan.',
+      );
+      await note('Gift ideas. A book for Sam and a plant for the new flat.');
+      await note('Car insurance. Renew it this week and compare two quotes.');
+      await each(tester, [lightV, darkV], (v) async {
+        await pumpShot(tester, const NotesPage(), v, overrides: base());
+        await capture(tester, 'notes-store', v);
+      });
+    });
+
     testWidgets('empty', skip: skip, (tester) async {
       await each(tester, [lightV, darkV, largeV], (v) async {
         await pumpShot(tester, const NotesPage(), v, overrides: base());

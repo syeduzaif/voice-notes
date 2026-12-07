@@ -100,21 +100,22 @@ No location, contacts, storage, camera or notification permissions.
 - Target audience: 18+ is the simplest choice (avoids the Families policy).
 - App access: no login needed, so no test credentials are required.
 
-## Assets still to make
+## Store graphics
 
-| Asset | Spec (**verify**) | Status |
+All are in `docs/store/` and built by `tools/make_store_graphics.py` from screens
+rendered by the real widgets with sample data (no private notes, no errors, no
+other languages). Rebuild them when the UI changes.
+
+| Asset | Spec (**verify** in Console) | File |
 |---|---|---|
-| App icon | 512 x 512 PNG, plus the launcher icon in the app | Launcher icon done; 512 px store icon to export |
-| Feature graphic | 1024 x 500 | Missing |
-| Phone screenshots | at least 2, up to 8 | Missing |
+| App icon | 512 x 512 PNG | `docs/store/ic_launcher_512.png` |
+| Feature graphic | 1024 x 500 PNG/JPEG, no transparency | `docs/store/feature-graphic-1024x500.png` |
+| Phone screenshots | 2 to 8, PNG/JPEG, each side 320 to 3840 px, longest side at most 2x the shortest | `docs/store/screenshots/phone-1.png` to `phone-6.png` (1080 x 2100) |
 | Short promo video (optional) | YouTube link | The 2-minute demo can double as this |
 
-Screenshots worth taking (use harmless sample text, not private notes):
-1. Home list with a few notes and summaries.
-2. A note with transcript, summary and tasks.
-3. Search results.
-4. The model chooser / language menu.
-5. Backup (Save backup to file / Share / Import).
+The six screenshots, in order: recording, note with summary and tasks, search
+across notes, copy or share, the privacy welcome screen, dark theme. Seven-inch
+and ten-inch tablet screenshots are optional and not made.
 
 ## Release checklist
 
@@ -146,7 +147,7 @@ Blockers (owner, before submitting):
 - [x] Contact email (syeduzaifamin@gmail.com, the one on the portfolio site) and effective date
       (6 December 2026) are in the policy. Update the date if the policy changes.
 - [ ] Add the four signing secrets to GitHub, or upload a locally signed bundle.
-- [ ] Feature graphic, store icon, phone screenshots (see "Assets still to make").
+- [x] Feature graphic, store icon, phone screenshots: made (see "Store graphics"). Upload them in the Console.
 - [ ] Walk the manual phone checklist in `docs/qa/test-plan.md` (never run on
       hardware: v3 to v4 migration, first run, TalkBack, large font).
 

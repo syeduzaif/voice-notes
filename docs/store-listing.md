@@ -7,41 +7,62 @@ depends on Google's current rules; check it in Play Console before relying on it
 
 **App name:** Voice Notes (max 30 characters)
 
-**Short description** (max 80 characters):
-> Voice notes that turn into text, summaries and tasks, on your phone.
+**Short description** (max 80 characters, this one is 69):
 
-**Full description:**
+> Speak a note. Get text, a summary and tasks, privately on your phone.
 
-> Speak. Get text, a short summary and a task list. Everything happens on your
-> phone.
+**Full description** (max 4000 characters, this one is 1671):
+
+> Speak a note. Voice Notes turns it into text, a short summary and a task list, all on your phone.
 >
-> • Private by design. Recording, transcription and summaries run on your
->   device. No account, no ads, no analytics.
-> • Works offline. After a one-time model download, no internet is needed.
-> • Speech to text, built for English. Other languages are not supported.
-> • Automatic summary and task list for each note.
-> • Fix mistakes: edit the transcript on the note screen.
-> • Copy or share a note as plain text. You choose what to include.
+> Private by design
+> • Recording, transcription and summaries run on your device. Your notes are not sent anywhere.
+> • No account, no ads, no analytics, no tracking.
+> • After a one-time download of the models, it works with no internet connection.
+>
+> What you can do
+> • Record a note and get the text, a short summary and a task list.
+> • Tick off tasks as you finish them.
+> • Edit the transcript to fix mistakes, then summarize again.
+> • Rename a note, or let the app title it from its summary.
 > • Search across titles, transcripts, summaries and tasks.
-> • Encrypted backup. Export your notes with a passphrase only you know, and
->   import them on another phone.
+> • Copy or share a note as plain text, and choose which parts to include.
+> • Save an encrypted backup with a passphrase that only you know, and import it on another phone.
+> • Delete a note for real: its text and recording are erased from your phone.
+> • Light and dark themes.
 >
-> On first launch the app explains two one-time downloads and starts them only
-> when you tap Download: a speech model (about 78 MB) and a language model for
-> summaries (about 1.1 GB, or a smaller 470 MB option). You can skip and the app
-> asks before downloading later. Both come from Hugging Face. No note content is
-> sent.
+> Good to know
+> • Built for English. Other languages are not supported.
+> • Two one-time downloads from Hugging Face (huggingface.co) make this work: a speech model (about 74 MB) and a summary model (about 1.1 GB for better summaries, or about 470 MB for faster ones). The setup screen shows the sizes and starts nothing until you tap Download. If you skip setup, the speech model downloads the first time a note is transcribed, and the app asks before it downloads the summary model. No note content is ever sent.
+> • Transcripts and summaries are made by small models running on your phone, so they can contain mistakes. You can edit the text.
+> • A forgotten backup passphrase cannot be recovered.
+>
+> Privacy policy: https://syeduzaif.github.io/voice-notes/privacy/
 
-(Keep the claims to what is verified: on-device, search, encrypted backup, and
-English transcription. Do **not** advertise Urdu or any other language: Urdu was
-removed from the language list (D-017) because in our spike the default model
-mostly returned English for Urdu or mixed speech, and the larger model was too
-slow to use (see the README results). Summary quality on short or
-noisy notes is also limited, and it inherits transcription mistakes.)
+**What's new, first release** (max 500 characters, this one is 207):
+
+> First release. Record a note and get text, a short summary and a task list, all on your phone. No account, no ads, no analytics. Edit transcripts, tick off tasks, search, share, and save an encrypted backup.
+
+Rules this text follows (check them again if you edit it):
+
+- Every claim is verified in the code or on the phone: on-device processing,
+  search, editing, encrypted backup, real delete, light and dark themes.
+- No other language is advertised. Urdu was removed (D-017).
+- It says the speech model downloads by itself if setup is skipped, and that the
+  summary model asks first. This is what the code does today (the speech model
+  has no ask-before-download, see the open items in the morning review). If an
+  ask-before-download is built for the speech model, update this text and the
+  privacy policy together.
+- No "best", "free", ranking or price claims, and no ALL CAPS headings (Play's
+  metadata policy discourages them). The app is free, but that is set in the
+  Console, not in the text.
+- Size numbers match the first-run screen (74 MB, about 1.1 GB, about 470 MB).
+- The summary can contain mistakes because small models make it; the text says
+  so.
 
 **Category:** Productivity
 **Tags (verify names in Console):** Productivity, Notes
-**Contact email:** syeduzaifamin@gmail.com
+**Contact email:** syeduzaifamin@gmail.com (also shown in the privacy policy; the Console also asks for a developer contact email under the account)
 **Privacy policy URL:** https://syeduzaif.github.io/voice-notes/privacy/ (live since 6 Dec 2026; see "Hosting the policy" below)
 
 ## Data safety form: draft answers

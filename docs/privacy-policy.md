@@ -42,9 +42,10 @@ saved only on your phone.
 
 The first time you open the app, it explains the two models it needs: a speech
 model (Whisper) and a language model (Qwen) for summaries. Nothing downloads
-until you tap **Download**. If you skip that step, the speech model is fetched
-the first time you transcribe, and the language model the first time you
-summarize, and the app asks you before each download. These files come from
+until you tap **Download**. If you skip that step, the speech model
+(about 74 MB) is fetched automatically the first time a note is transcribed, and
+the language model is fetched the first time you ask for a summary. The app asks
+you before it downloads the language model. These files come from
 **huggingface.co**.
 
 - The requests contain no recordings, transcripts, notes or personal details.

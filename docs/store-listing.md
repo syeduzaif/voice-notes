@@ -178,8 +178,8 @@ Account and process (**verify** all of these in Play Console):
       number of testers for a minimum number of days before production access.
       Check the current numbers and start this early, because it sets the
       calendar.
-- [ ] Upload the signed `.aab` (from the release workflow or
-      `flutter build appbundle --release`) with Play App Signing enabled.
+- [x] Signed `.aab` uploaded to Internal testing on 7 Dec 2026 (see "Play Console
+      status"). Still to do: closed test, then production access.
 - [ ] Target API level meets Play's current requirement.
 - [ ] Test on at least one more phone than the Motorola Edge 2024, ideally a
       lower-memory one (the 1.5B summary model needs about 1.1 GB of storage
@@ -204,7 +204,8 @@ a repeated build number.
 
 Account: AL Saddat (Personal), logged in as [studio email]. App: Voice
 Notes, package `com.syeduzaif.voice_notes_local`, app ID [app id],
-free, English (US). Everything below is saved but **nothing is sent for review**.
+free, English (US). The build is **live on the Internal testing track only**
+(testers only). Nothing is sent for review and nothing is public.
 
 Done in the Console:
 
@@ -215,6 +216,22 @@ Done in the Console:
   choice in the AI asset declaration).
 - All ten App content declarations (see "Content rating and audience" and the
   Data safety section above).
+- **Internal testing release published (7 Dec 2026, 7:55 PM):** release "2 (0.2.0)",
+  version code 2, from `build/release/voice-notes-0.2.0-build2.aab` (built from
+  commit `08989c7`; no app code has changed since). Google reads it as Android
+  24 and up, target SDK 36, arm64-v8a only, 28.6 MB download for a new install.
+  Release notes (en-US) are the "What's new" text above.
+  - The 52 MB file was too big for the browser upload tool. It was uploaded by
+    serving the file from a temporary web server on 127.0.0.1 (stopped
+    afterwards) that the Console tab fetched, after the owner allowed Chrome's
+    local-network prompt. Repeat that, or just drag the file in, for the next
+    build.
+  - Testers: an email list named "Me" with `[studio email]`, selected for
+    this track. The list is account-wide (Play lists are shared by all apps in the
+    account). Two older lists in the account, "family2.0" and "friendsfamily", are
+    **not** selected, so nobody else has access.
+  - Join link for testers (sign in to Play as the tester account, accept the
+    invitation, install): https://play.google.com/apps/internaltest/[track id]
 - Left at the default: "automatic protection" (Google adds an installer check, so
   people who get the app outside Play are prompted to get it from Play; this
   also affects the GitHub APK builds). It is a security setting, so it was not
@@ -222,11 +239,16 @@ Done in the Console:
 
 Still to do (owner, in the Console):
 
-1. Upload `build/release/voice-notes-0.2.0-build2.aab` to Internal testing and
-   accept the Play App Signing terms (the file is too big for the browser tool).
+1. Install the internal build from the join link on the phone and walk through it
+   (first run, record, transcribe, summary). Report anything wrong before the
+   closed test.
 2. Store settings: app category (Productivity) and the public contact email.
 3. Declare trader status (due February 2027). It is a legal declaration about
    the developer.
 4. The closed test the dashboard says is required before production access
-   (check the current tester and day counts in the Console).
-5. Send for review in Publishing overview, when ready.
+   (check the current tester and day counts in the Console). Promote the same
+   release from Internal testing to Closed testing, or make a new one.
+5. Send for review in Publishing overview, when ready, and apply for production
+   access.
+6. Every later upload needs a higher version code: bump `version:` in
+   `pubspec.yaml` and `kAppVersion` together (Play rejects a repeated number).

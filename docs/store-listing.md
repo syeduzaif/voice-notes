@@ -65,9 +65,12 @@ Rules this text follows (check them again if you edit it):
 **Contact email:** syeduzaifamin@gmail.com (also shown in the privacy policy; the Console also asks for a developer contact email under the account)
 **Privacy policy URL:** https://syeduzaif.github.io/voice-notes/privacy/ (live since 6 Dec 2026; see "Hosting the policy" below)
 
-## Data safety form: draft answers
+## Data safety form: submitted answers
 
-The app handles all note data on the device only.
+**Submitted on 7 Dec 2026** with "does not collect or share any required user data"
+(the Console preview reads "No data collection declared" and "No data shared
+with third parties"). The table below is the reasoning. The app handles all note
+data on the device only.
 
 | Question | Draft answer | Note |
 |---|---|---|
@@ -77,12 +80,12 @@ The app handles all note data on the device only.
 | Ads | None | |
 | Account required | None | |
 
-**Open question to decide before submitting:** model downloads send the phone's
-IP address to huggingface.co (a third party). Google's form asks about data
-sent off the device. My reading is that an IP address in an ordinary file
-download is not user data the app collects, but this is a judgment call.
-**Verify** against Google's current Data safety guidance, and if in doubt,
-declare "IP address, for app functionality, not shared, optional".
+**Judgment call, made on 7 Dec 2026 (owner approved):** model downloads send the
+phone's IP address to huggingface.co (a third party). Google's form asks about
+data sent off the device. The answer given treats an IP address in an ordinary
+file download as not user data the app collects, and the privacy policy says
+what Hugging Face can see. If Play review disagrees, change the answer to
+"IP address, for app functionality, not shared, optional" and republish.
 
 ## Permissions (justification text)
 
@@ -93,12 +96,24 @@ declare "IP address, for app functionality, not shared, optional".
 
 No location, contacts, storage, camera or notification permissions.
 
-## Content rating and audience
+## Content rating and audience (submitted 7 Dec 2026)
 
-- Questionnaire: no violence, no sexual content, no user-generated content shared
-  between users, no location sharing, no purchases. Expected rating: Everyone.
-- Target audience: 18+ is the simplest choice (avoids the Families policy).
-- App access: no login needed, so no test credentials are required.
+- Content rating: category "All Other App Types", contact email
+  [studio email] (the Console account's own email, shared with rating
+  authorities). Answers: no content in the package; no user-to-user exchange (the
+  Share button only hands text to another app); **Yes** to "content not in the
+  initial download", because the summaries are AI-generated text (an honest
+  reading of the question; it did not raise the rating); No to violence,
+  sexuality, language, drugs, age-restricted products, location sharing, digital
+  purchases, cash rewards, web browsing, and news or education.
+  Result: Everyone (ESRB), PEGI 3, USK all ages, Brazil all ages, 3+ elsewhere.
+- Target audience: 18 and over only. The optional "restrict minors" setting was
+  left off.
+- Sign in details (app access): No part of the app is restricted, so no test
+  credentials are needed.
+- Ads: none. Advertising ID: not used. Government app: no. Financial features:
+  none. Health features: none.
+- Privacy policy URL: https://syeduzaif.github.io/voice-notes/privacy/
 
 ## Store graphics
 
@@ -144,16 +159,21 @@ Blockers (owner, before submitting):
 
 - [x] Hosted privacy policy URL: https://syeduzaif.github.io/voice-notes/privacy/ (portfolio site, live since 6 Dec 2026).
       `kPrivacyPolicyUrl` in `lib/core/app_info.dart` is set, so Settings shows it.
-- [x] Contact email (syeduzaifamin@gmail.com, the one on the portfolio site) and effective date
-      (6 December 2026) are in the policy. Update the date if the policy changes.
-- [ ] Add the four signing secrets to GitHub, or upload a locally signed bundle.
+- [x] Contact email (syeduzaifamin@gmail.com, the one on the portfolio site) is in the
+      policy. The policy names AL Saddat as the developer and is effective
+      7 December 2026; it was corrected the same day (the speech model downloads
+      without asking). Update the date if the policy changes again.
+- [x] Signed bundle built locally with the upload key:
+      `build/release/voice-notes-0.2.0-build2.aab` (52 MB, gitignored). Adding the
+      four GitHub secrets is still optional, for the tag-triggered release workflow.
 - [x] Feature graphic, store icon, phone screenshots: made (see "Store graphics"). Upload them in the Console.
-- [ ] Walk the manual phone checklist in `docs/qa/test-plan.md` (never run on
-      hardware: v3 to v4 migration, first run, TalkBack, large font).
+- [x] Manual phone checklist walked on 6 Dec 2026 (see the morning review for
+      results). Not done: listening with TalkBack, restoring onto a second phone,
+      a lower-memory phone.
 
 Account and process (**verify** all of these in Play Console):
 
-- [ ] Play Console developer account (a one-time registration fee applies).
+- [x] Play Console developer account: exists (AL Saddat, a Personal account).
 - [ ] New personal accounts may be required to run a closed test with a minimum
       number of testers for a minimum number of days before production access.
       Check the current numbers and start this early, because it sets the
@@ -179,3 +199,34 @@ Play requires a public URL, and the repo is private. Options:
 Current build: `0.2.0` (build 2). Bump `version:` in `pubspec.yaml` and
 `kAppVersion` in `lib/core/app_info.dart` together for each upload; Play rejects
 a repeated build number.
+
+## Play Console status (7 Dec 2026)
+
+Account: AL Saddat (Personal), logged in as [studio email]. App: Voice
+Notes, package `com.syeduzaif.voice_notes_local`, app ID [app id],
+free, English (US). Everything below is saved but **nothing is sent for review**.
+
+Done in the Console:
+
+- App created. The package name is now reserved on this account for good.
+- Default store listing: name, short and full description, icon, feature
+  graphic, 6 of 8 phone screenshots (4 and 5 are in swapped order; a drag
+  reorders them). All eight images are **labeled as made with AI** (owner's
+  choice in the AI asset declaration).
+- All ten App content declarations (see "Content rating and audience" and the
+  Data safety section above).
+- Left at the default: "automatic protection" (Google adds an installer check, so
+  people who get the app outside Play are prompted to get it from Play; this
+  also affects the GitHub APK builds). It is a security setting, so it was not
+  turned off. The owner can turn it off in the Console.
+
+Still to do (owner, in the Console):
+
+1. Upload `build/release/voice-notes-0.2.0-build2.aab` to Internal testing and
+   accept the Play App Signing terms (the file is too big for the browser tool).
+2. Store settings: app category (Productivity) and the public contact email.
+3. Declare trader status (due February 2027). It is a legal declaration about
+   the developer.
+4. The closed test the dashboard says is required before production access
+   (check the current tester and day counts in the Console).
+5. Send for review in Publishing overview, when ready.

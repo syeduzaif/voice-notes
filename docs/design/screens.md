@@ -352,9 +352,10 @@ Groups and rows:
    (existing flows; passphrase dialogs restyled per design system; subtitle
    "Encrypted with a passphrase only you know").
 6. **Benchmarks**: row "Transcription benchmarks" with chevron (screen 10).
-7. **About**: "Version" with the version string; line "Everything stays on this device. Nothing is collected."; "Privacy policy" subtitle
-   `[PUBLIC URL]` (placeholder, no link); "Open source licenses" opens
-   `showLicensePage`.
+7. **About**: "Version" with the version string; line "Everything stays on this device. Nothing is collected."; "Privacy policy" row showing
+   the policy address with an open-in-new icon (tap opens it in the browser, or
+   copies the address if no browser can; shown only while `kPrivacyPolicyUrl` is
+   set); "Open source licenses" opens `showLicensePage`.
 
 Copy rule: PRD feature 2 acceptance 5 forbids the words account, sign-in,
 analytics and cloud on the settings screen, while its About scope asks for "No

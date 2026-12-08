@@ -255,3 +255,26 @@ Acceptance: the language sheet shows Auto and English only (widget test); a
            stored "urdu" value loads as Auto (repository test).
 Risks:     Auto can still detect other languages: unmeasured, not advertised.
            Option 3 stays open if Urdu text should be unsupported entirely.
+
+## D-018: Open the privacy policy link without a link package   (2026-12-06, decided by owner)
+Problem:   The Privacy policy row in Settings showed the address as plain text,
+           so nobody could tap it. The owner asked for a tappable link.
+Options:   (1) `url_launcher`: standard, but `test/privacy_test.dart` forbids it
+           (a deliberate rule from the overnight charter: no network-related
+           packages) and it would reverse that rule; (2) a small Android view
+           intent through a method channel: no package, no permission;
+           (3) copy the address only: not a link.
+Decision:  Option 2, with copy-to-clipboard as the fallback when no browser can
+           open it. Only `https://` addresses are accepted, on both the Dart and
+           the Kotlin side.
+Why:       It does what was asked and keeps the privacy test and the "no new
+           package" rule intact. Cost: about 25 lines of Android code to
+           maintain, and iOS (not shipped) would need its own handler.
+Acceptance: widget tests for the open, the copy fallback and the https-only
+           rule. Confirmed on the Motorola (8 Dec 2026): a tap on the row opened
+           the policy page in Chrome. The copy fallback is tested only in
+           widget tests, not on a phone.
+Risks:     The app makes no network request itself; the browser does, only when
+           the user taps. The policy text ("The app makes no other network
+           requests") stays true. No new permission.
+

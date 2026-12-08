@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_notes_local/app.dart';
 import 'package:voice_notes_local/core/app_info.dart';
+import 'package:voice_notes_local/core/open_link.dart';
 import 'package:voice_notes_local/core/db/app_database.dart';
 import 'package:voice_notes_local/core/theme/app_theme.dart';
 import 'package:voice_notes_local/features/notes/notes_providers.dart';
@@ -86,6 +88,83 @@ void main() {
       expect(uri.path, '/voice-notes/privacy/');
     },
   );
+
+  group('privacy policy link', () {
+    const channel = MethodChannel('voice_notes/links');
+    final opened = <Object?>[];
+    String? copied;
+    var browserOpens = true;
+
+    setUp(() {
+      opened.clear();
+      copied = null;
+      browserOpens = true;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        opened.add(call.arguments);
+        return browserOpens;
+      });
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+    });
+    tearDown(() {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, null);
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    Future<void> tapPolicy(WidgetTester tester) async {
+      await pump(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('setting-privacy-policy')),
+        200,
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('setting-privacy-policy')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('setting-privacy-policy')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tapping the row opens the address in the browser', (
+      tester,
+    ) async {
+      await tapPolicy(tester);
+      expect(opened, [kPrivacyPolicyUrl]);
+      expect(copied, isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('when no browser can open it, the address is copied', (
+      tester,
+    ) async {
+      browserOpens = false;
+      await tapPolicy(tester);
+      expect(copied, kPrivacyPolicyUrl);
+      expect(
+        find.text("Couldn't open a browser. The address was copied."),
+        findsOneWidget,
+      );
+      await unmount(tester);
+    });
+
+    test('only https addresses are ever sent to the browser', () async {
+      expect(await openLink('http://example.com'), isFalse);
+      expect(await openLink('file:///etc/hosts'), isFalse);
+      expect(await openLink('javascript:alert(1)'), isFalse);
+      expect(await openLink('intent://x#Intent;end'), isFalse);
+      expect(opened, isEmpty);
+      expect(await openLink('https://example.com/'), isTrue);
+      expect(opened, ['https://example.com/']);
+    });
+  });
 
   testWidgets('shows the privacy policy address, no placeholder', (
     tester,

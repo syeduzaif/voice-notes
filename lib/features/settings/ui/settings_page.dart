@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:whisper_ggml/whisper_ggml.dart';
 
 import '../../../core/app_info.dart';
+import '../../../core/open_link.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../backup/backup_actions.dart';
 import '../../storage/ui/storage_page.dart';
@@ -164,9 +166,12 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
               if (kPrivacyPolicyUrl.isNotEmpty)
-                const ListTile(
-                  title: Text('Privacy policy'),
-                  subtitle: Text(kPrivacyPolicyUrl),
+                ListTile(
+                  key: const Key('setting-privacy-policy'),
+                  title: const Text('Privacy policy'),
+                  subtitle: const Text(kPrivacyPolicyUrl),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () => _openPolicy(context),
                 ),
               ListTile(
                 title: const Text('Open source licenses'),
@@ -216,6 +221,19 @@ class SettingsPage extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// Opens the policy in the browser; if nothing can, copies the address so the
+  /// user can paste it somewhere.
+  Future<void> _openPolicy(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await openLink(kPrivacyPolicyUrl)) return;
+    await Clipboard.setData(const ClipboardData(text: kPrivacyPolicyUrl));
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text("Couldn't open a browser. The address was copied."),
       ),
     );
   }

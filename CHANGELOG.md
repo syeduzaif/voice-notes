@@ -4,17 +4,22 @@ All notable changes to Voice Notes. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow the
 `version:` in `pubspec.yaml` (`name+build`).
 
-## [Unreleased]
+## [0.2.1] - build 3
+
+### Changed
+
+- The Privacy policy row in Settings now opens the policy page in the browser
+  (copies the address if no browser can open it).
+
+v1.0 features are tracked in `docs/product/prd-v1.md`.
+
+## [0.2.0] - build 2 (Internal testing, 7 Dec 2026)
 
 ### Changed
 
 - Removed Urdu from the Transcription language list: it was unreliable and the
   app is English only. A stored Urdu choice reads back as Auto. Existing Urdu
   notes still display right to left and can be searched.
-
-v1.0 features are tracked in `docs/product/prd-v1.md`.
-
-## [0.2.0] - build 2 (not yet published)
 
 ### Added
 - First-run flow: welcome, summary-model choice (Better 1.5B preselected, Quick

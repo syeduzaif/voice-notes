@@ -3,7 +3,7 @@
 Usage (needs Pillow, e.g. in a venv, and Flutter's bundled Roboto fonts):
   1. SCREENSHOTS=1 flutter test test/tools/ui_screenshots_test.dart --timeout 120s
      renders docs/design/actual/*.png from the real widgets with sample data.
-  2. python3 tools/make_store_graphics.py docs/design/actual docs/store
+  2. python3 tool/make_store_graphics.py docs/design/actual docs/store
 Edit FONTS below if Flutter is not installed at that path.
 
 Inputs : docs/design/actual/*.png  (rendered from the real widgets, sample data)

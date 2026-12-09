@@ -270,8 +270,9 @@ the store listing (`docs/store-listing.md`) are not set up yet.
 
 ## More
 
+All documentation is indexed in `docs/README.md`.
+
 - Case study: `docs/case-study.md`
 - Product: `docs/product/` (vision, PRD, decision log)
 - Design: `docs/design/` (design system, screens, accessibility, mockups)
 - QA: `docs/qa/`
-- Overnight build log: `docs/overnight/LOG.md`

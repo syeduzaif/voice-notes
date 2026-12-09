@@ -7,7 +7,7 @@ deep teal. Writes:
   - iOS app icon set (flattened, no alpha channel)
   - the 512 px Google Play icon in docs/store/
 
-Run from the project root:  python3 tools/make_icons.py
+Run from the project root:  python3 tool/make_icons.py
 """
 import json
 import math

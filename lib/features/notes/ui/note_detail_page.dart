@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/app_database.dart';
@@ -8,7 +7,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_card.dart';
 import '../../../core/widgets/error_copy.dart';
 import '../../../core/widgets/on_device_cue.dart';
-import '../../recording/playback_controller.dart';
 import '../../summarization/summarization_controller.dart';
 import '../../transcription/transcription_controller.dart';
 import '../data/notes_repository.dart' show TaskTickResult;
@@ -19,6 +17,7 @@ import '../title_edit.dart';
 import '../transcript_edit.dart';
 import '../../storage/ui/delete_recording.dart';
 import 'delete_note.dart';
+import 'note_detail_widgets.dart';
 import 'rename_note_dialog.dart';
 import 'share_note_sheet.dart';
 
@@ -300,10 +299,10 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 ),
                 if (audio != null) ...[
                   const SizedBox(height: AppSpace.md),
-                  _AudioBar(path: audio),
+                  AudioBar(path: audio),
                 ],
                 const SizedBox(height: AppSpace.md),
-                _SectionCard(
+                SectionCard(
                   heading: 'Summary',
                   // The cue claims a summary exists; hide it until one does.
                   badge: note.summary.isNotEmpty || summarizing
@@ -313,7 +312,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                 ),
                 if (tasks.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.md),
-                  _SectionCard(
+                  SectionCard(
                     heading: 'Tasks',
                     badge: Text(
                       '${doneCount(tasks)} of ${tasks.length} done',
@@ -326,7 +325,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var i = 0; i < tasks.length; i++)
-                          _TaskRow(
+                          TaskRow(
                             key: Key('task-$i'),
                             task: tasks[i],
                             onChanged: (v) => _toggleTask(note, i, v),
@@ -336,11 +335,11 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
                   ),
                 ],
                 const SizedBox(height: AppSpace.md),
-                _SectionCard(
+                SectionCard(
                   key: _transcriptKey,
                   heading: 'Transcript',
                   badge: hasArabicScript(note.transcript)
-                      ? const _ExperimentalBadge()
+                      ? const ExperimentalBadge()
                       : null,
                   trailing:
                       !_editing && note.transcript.isNotEmpty && !transcribing
@@ -435,9 +434,9 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
             ),
           ),
         if (summarizing)
-          const _Progress('Summarizing on this device...')
+          const ProgressLine('Summarizing on this device...')
         else if (note.summary.isNotEmpty)
-          _BodyText(note.summary)
+          BodyText(note.summary)
         else if (!failed)
           Text(
             'No summary yet.',
@@ -480,7 +479,7 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     if (_editing) {
-      return _TranscriptEditor(
+      return TranscriptEditor(
         controller: _draft,
         original: _original,
         onCancel: _cancelEdit,
@@ -488,9 +487,9 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
       );
     }
     if (sttStatus == TranscriptionStatus.running) {
-      return const _Progress('Transcribing on this device...');
+      return const ProgressLine('Transcribing on this device...');
     }
-    if (note.transcript.isNotEmpty) return _BodyText(note.transcript);
+    if (note.transcript.isNotEmpty) return BodyText(note.transcript);
     final failed = sttStatus == TranscriptionStatus.failed;
     final empty = sttStatus == TranscriptionStatus.empty;
     if ((failed || empty) && audio != null) {
@@ -602,272 +601,5 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
         .summarize(id, transcript);
     // A dropped result shows the persistent hint in the summary section.
     return outcome;
-  }
-}
-
-class _TranscriptEditor extends StatelessWidget {
-  const _TranscriptEditor({
-    required this.controller,
-    required this.original,
-    required this.onCancel,
-    required this.onSave,
-  });
-
-  final TextEditingController controller;
-  final String original;
-  final VoidCallback onCancel;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: controller,
-      builder: (context, value, _) {
-        final decision = decideTranscriptSave(
-          original: original,
-          text: value.text,
-        );
-        final problem = decision is TranscriptSaveRefused
-            ? decision.message
-            : null;
-        final canSave = decision is TranscriptSaveWrite;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              key: const Key('transcript-editor'),
-              controller: controller,
-              autofocus: true,
-              minLines: 5,
-              maxLines: null,
-              keyboardType: TextInputType.multiline,
-              textCapitalization: TextCapitalization.sentences,
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(kMaxTranscriptChars),
-              ],
-              decoration: InputDecoration(errorText: problem, errorMaxLines: 3),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(onPressed: onCancel, child: const Text('Cancel')),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: canSave ? onSave : null,
-                  child: const Text('Save'),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// One task: checkbox at the start, the whole row is the hit target. Done
-/// tasks are struck through (100 ms) in the muted text color.
-class _TaskRow extends StatelessWidget {
-  const _TaskRow({required this.task, required this.onChanged, super.key});
-
-  final TaskItem task;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final base = theme.textTheme.bodyLarge!;
-    final style = base.copyWith(
-      color: task.done ? cs.onSurfaceVariant : cs.onSurface,
-      decoration: task.done ? TextDecoration.lineThrough : TextDecoration.none,
-      decorationColor: cs.onSurfaceVariant,
-    );
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      checked: task.done,
-      label: '${task.text}, ${task.done ? 'done' : 'not done'}',
-      onTap: () => onChanged(!task.done),
-      // A right-to-left task (Urdu) puts its checkbox on the right, next to
-      // the text, instead of leaving it across the card on the left.
-      child: Directionality(
-        textDirection:
-            contentDirection(task.text) ?? Directionality.of(context),
-        child: CheckboxListTile(
-          value: task.done,
-          onChanged: (v) => onChanged(v ?? !task.done),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-          minVerticalPadding: AppSpace.xs,
-          title: AnimatedDefaultTextStyle(
-            style: style,
-            duration: const Duration(milliseconds: 100),
-            child: Text(task.text, textDirection: contentDirection(task.text)),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Selectable body text; Urdu (Arabic script) aligns right-to-left per content.
-class _BodyText extends StatelessWidget {
-  const _BodyText(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dir = contentDirection(text);
-    return SelectableText(
-      text,
-      textAlign: TextAlign.start,
-      textDirection: dir,
-      style: theme.textTheme.bodyLarge?.copyWith(
-        color: theme.colorScheme.onSurface,
-        height: dir == TextDirection.rtl ? 1.8 : null,
-      ),
-    );
-  }
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        const SizedBox.square(
-          dimension: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-        const SizedBox(width: AppSpace.sm),
-        Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
-      ],
-    );
-  }
-}
-
-class _ExperimentalBadge extends StatelessWidget {
-  const _ExperimentalBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.tertiaryContainer,
-        borderRadius: BorderRadius.circular(AppRadius.chip),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.xs,
-          vertical: AppSpace.xxs,
-        ),
-        child: Text(
-          'Experimental',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: cs.onTertiaryContainer,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AudioBar extends ConsumerWidget {
-  const _AudioBar({required this.path});
-  final String path;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final playing = ref.watch(playbackControllerProvider) == path;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.xs,
-          vertical: AppSpace.xxs,
-        ),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: playing ? 'Stop' : 'Play',
-              icon: Icon(playing ? Icons.stop : Icons.play_arrow),
-              onPressed: () =>
-                  ref.read(playbackControllerProvider.notifier).toggle(path),
-            ),
-            Text(
-              'Recording',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.heading,
-    required this.child,
-    this.trailing,
-    this.badge,
-    super.key,
-  });
-
-  final String heading;
-  final Widget child;
-  final Widget? trailing;
-  final Widget? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: AppSpace.xs,
-                    runSpacing: AppSpace.xxs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          heading,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      ?badge,
-                    ],
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
-            const SizedBox(height: AppSpace.xs),
-            child,
-          ],
-        ),
-      ),
-    );
   }
 }

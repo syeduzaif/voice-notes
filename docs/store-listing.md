@@ -117,7 +117,7 @@ No location, contacts, storage, camera or notification permissions.
 
 ## Store graphics
 
-All are in `docs/store/` and built by `tools/make_store_graphics.py` from screens
+All are in `docs/store/` and built by `tool/make_store_graphics.py` from screens
 rendered by the real widgets with sample data (no private notes, no errors, no
 other languages). Rebuild them when the UI changes.
 

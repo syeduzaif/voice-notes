@@ -10,8 +10,15 @@ import '../../core/widgets/on_device_cue.dart';
 import '../summarization/summarizer.dart';
 import '../transcription/model_downloader.dart' show ModelDownloadFailure;
 import 'first_run_controller.dart';
+import 'first_run_widgets.dart';
 
-const _stepCount = 4;
+const _bigButton = ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size.fromHeight(56)),
+);
+
+const _smallTarget = ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size.fromHeight(AppSpace.minTarget)),
+);
 
 /// The one-time welcome flow (screens.md section 1): welcome, summary model
 /// choice, downloads and the microphone explanation. [onDone] is called once
@@ -54,7 +61,7 @@ class FirstRunPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _StepIndicator(index: step.index + 1),
+                StepIndicator(index: step.index + 1),
                 Expanded(child: body),
               ],
             ),
@@ -65,100 +72,7 @@ class FirstRunPage extends ConsumerWidget {
   }
 }
 
-class _StepIndicator extends StatelessWidget {
-  const _StepIndicator({required this.index});
-
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final label = 'Step $index of $_stepCount';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.pageGutter,
-        AppSpace.md,
-        AppSpace.pageGutter,
-        0,
-      ),
-      child: Semantics(
-        label: label,
-        excludeSemantics: true,
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(width: AppSpace.sm),
-            for (var i = 1; i <= _stepCount; i++)
-              Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(right: AppSpace.xxs),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: i <= index ? cs.primary : cs.outlineVariant,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// A scrolling body with a footer that stays pinned (and visible at 200% text).
-class _StepLayout extends StatelessWidget {
-  const _StepLayout({required this.content, required this.footer});
-
-  final List<Widget> content;
-  final List<Widget> footer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.pageGutter),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: content,
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.pageGutter,
-            AppSpace.xs,
-            AppSpace.pageGutter,
-            AppSpace.md,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: footer,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-const _bigButton = ButtonStyle(
-  minimumSize: WidgetStatePropertyAll(Size.fromHeight(56)),
-);
-
-const _smallTarget = ButtonStyle(
-  minimumSize: WidgetStatePropertyAll(Size.fromHeight(AppSpace.minTarget)),
-);
-
-// 1. Welcome ---------------------------------------------------------------
-
 class _Welcome extends ConsumerWidget {
   const _Welcome();
 
@@ -166,7 +80,7 @@ class _Welcome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    return _StepLayout(
+    return StepLayout(
       content: [
         const SizedBox(height: AppSpace.lg),
         ExcludeSemantics(
@@ -199,19 +113,19 @@ class _Welcome extends ConsumerWidget {
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: AppSpace.lg),
-        const _Promise(
+        const Promise(
           icon: Icons.smartphone,
           text:
               'Recording, transcription and summaries all happen on this '
               'device.',
         ),
-        const _Promise(
+        const Promise(
           icon: Icons.lock_outline,
           text:
               'No account, no ads, no tracking. No note content leaves your '
               'phone.',
         ),
-        const _Promise(
+        const Promise(
           icon: Icons.cloud_download_outlined,
           text:
               'One download: speech and summary models, from huggingface.co. '
@@ -230,33 +144,6 @@ class _Welcome extends ConsumerWidget {
   }
 }
 
-class _Promise extends StatelessWidget {
-  const _Promise({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: Icon(icon, size: 24, color: theme.colorScheme.primary),
-          ),
-          const SizedBox(width: AppSpace.sm),
-          Expanded(child: Text(text, style: theme.textTheme.bodyLarge)),
-        ],
-      ),
-    );
-  }
-}
-
-// 2. Model choice ----------------------------------------------------------
-
 class _Choice extends ConsumerWidget {
   const _Choice();
 
@@ -266,7 +153,7 @@ class _Choice extends ConsumerWidget {
     final cs = theme.colorScheme;
     final state = ref.watch(firstRunControllerProvider);
     final controller = ref.read(firstRunControllerProvider.notifier);
-    return _StepLayout(
+    return StepLayout(
       content: [
         Text('Choose summary quality', style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpace.xs),
@@ -284,7 +171,7 @@ class _Choice extends ConsumerWidget {
           },
           child: Column(
             children: [
-              _ModelCard(
+              ModelCard(
                 key: const Key('first-run-model-better'),
                 model: SummaryModel.qwen15,
                 selected: state.summaryModel == SummaryModel.qwen15,
@@ -295,7 +182,7 @@ class _Choice extends ConsumerWidget {
                 recommended: true,
               ),
               const SizedBox(height: AppSpace.xs),
-              _ModelCard(
+              ModelCard(
                 key: const Key('first-run-model-quick'),
                 model: SummaryModel.qwen05,
                 selected: state.summaryModel == SummaryModel.qwen05,
@@ -308,7 +195,7 @@ class _Choice extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpace.md),
-        _InfoRow(
+        InfoRow(
           icon: Icons.info_outline,
           text:
               'Downloads come from huggingface.co, which can see your IP '
@@ -316,7 +203,7 @@ class _Choice extends ConsumerWidget {
           color: cs.onSurfaceVariant,
         ),
         const SizedBox(height: AppSpace.xs),
-        _InfoRow(
+        InfoRow(
           icon: Icons.info_outline,
           text: 'A large download. Use Wi-Fi if you can.',
           color: cs.onSurfaceVariant,
@@ -342,101 +229,6 @@ class _Choice extends ConsumerWidget {
     );
   }
 }
-
-class _ModelCard extends StatelessWidget {
-  const _ModelCard({
-    required this.model,
-    required this.selected,
-    required this.title,
-    required this.detail,
-    this.recommended = false,
-    super.key,
-  });
-
-  final SummaryModel model;
-  final bool selected;
-  final String title;
-  final String detail;
-  final bool recommended;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      color: selected ? cs.primaryContainer : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        side: BorderSide(
-          color: selected ? cs.primary : cs.outlineVariant,
-          width: selected ? 2 : 1,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: RadioListTile<SummaryModel>(
-        value: model,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.sm,
-          vertical: AppSpace.xxs,
-        ),
-        title: Wrap(
-          spacing: AppSpace.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(title, style: theme.textTheme.titleMedium),
-            if (recommended)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.xs,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: cs.secondaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.chip),
-                ),
-                child: Text(
-                  'Recommended',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: cs.onSecondaryContainer,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        subtitle: Text('About $detail'),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.text, required this.color});
-
-  final IconData icon;
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(child: Icon(icon, size: 18, color: color)),
-        const SizedBox(width: AppSpace.xs),
-        Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: color),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// 3. Download progress -----------------------------------------------------
 
 class _Download extends ConsumerStatefulWidget {
   const _Download();
@@ -489,11 +281,11 @@ class _DownloadState extends ConsumerState<_Download> {
     final failedItem = state.items
         .where((i) => i.status == DownloadStatus.failed)
         .firstOrNull;
-    return _StepLayout(
+    return StepLayout(
       content: [
         Text('Downloading models', style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpace.md),
-        for (final item in state.items) _FileProgress(item: item),
+        for (final item in state.items) FileProgress(item: item),
         Text(
           'Do not close the app. You can leave this screen on. If the app '
           'closes, the current file starts over.',
@@ -550,63 +342,6 @@ class _DownloadState extends ConsumerState<_Download> {
   }
 }
 
-class _FileProgress extends StatelessWidget {
-  const _FileProgress({required this.item});
-
-  final DownloadItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final done = item.status == DownloadStatus.done;
-    final percent = done ? 100 : progressPercent(item.received, item.total);
-    final detail = switch (item.status) {
-      DownloadStatus.pending => 'Waiting',
-      DownloadStatus.running => formatProgress(item.received, item.total),
-      DownloadStatus.done => 'Done',
-      DownloadStatus.failed => 'Stopped at ${formatModelSize(item.received)}',
-    };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(item.label, style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpace.xxs),
-          Text(
-            detail,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpace.xs),
-          Semantics(
-            label: item.label,
-            value: '$percent percent',
-            child: ExcludeSemantics(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.chip),
-                child: LinearProgressIndicator(
-                  key: Key('first-run-progress-${item.id}'),
-                  minHeight: 8,
-                  value: done ? 1 : percent / 100,
-                  color: item.status == DownloadStatus.failed
-                      ? cs.error
-                      : cs.primary,
-                  backgroundColor: cs.surfaceContainerHighest,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// 4. Microphone ------------------------------------------------------------
-
 class _Microphone extends ConsumerWidget {
   const _Microphone();
 
@@ -618,7 +353,7 @@ class _Microphone extends ConsumerWidget {
       firstRunControllerProvider.select((s) => s.micDenied),
     );
     final controller = ref.read(firstRunControllerProvider.notifier);
-    return _StepLayout(
+    return StepLayout(
       content: [
         const SizedBox(height: AppSpace.lg),
         Center(

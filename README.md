@@ -276,3 +276,7 @@ All documentation is indexed in `docs/README.md`.
 - Product: `docs/product/` (vision, PRD, decision log)
 - Design: `docs/design/` (design system, screens, accessibility, mockups)
 - QA: `docs/qa/`
+
+## License
+
+MIT, see `LICENSE`. The speech and summary models are downloaded at runtime and keep their own licences.

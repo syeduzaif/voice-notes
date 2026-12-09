@@ -19,7 +19,7 @@ Schema is v3.
 
 ## Hard constraints for every feature
 
-- Privacy line in `docs/overnight/CHARTER.md` rule 5: no analytics, accounts,
+- Privacy line: no analytics, accounts,
   crash reporting, cloud backup, new network calls or new permissions. The only
   network call stays the model download from huggingface.co.
 - No new dependency unless unavoidable (rule 7). None is planned.

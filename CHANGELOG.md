@@ -84,7 +84,7 @@ v1.0 features are tracked in `docs/product/prd-v1.md`.
 - Verified by tests only, not on a phone: the v3 to v4 migration on the
   installed database, TalkBack, 200% system font, Urdu font rendering, and real
   model downloads over a network. See `docs/qa/test-plan.md`.
-- The iOS simulator build does not link (see `docs/overnight/LOG.md`); a real
+- The iOS simulator build does not link (see "Known limits" in the README); a real
   iPhone build is unaffected. iOS has not been tested on a device.
 - Urdu transcription remains experimental. Open low-severity bugs are listed in
   `docs/qa/bugs.md`.

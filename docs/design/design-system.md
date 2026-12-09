@@ -1,7 +1,7 @@
 # Voice Notes: design system
 
 Owner: ux-designer. Date: 2026-12-05. Inputs: `docs/product/prd-v1.md`
-(feature 1, AppTheme), the app icon (`tools/make_icons.py`: cream microphone
+(feature 1, AppTheme), the app icon (`tool/make_icons.py`: cream microphone
 over three text lines on deep teal `#0E5A5E`, cream `#FFF3E0`), the current
 screens in `lib/features/*/ui/`. Manager decision: teal and cream identity
 (settles D-010's open theme question).

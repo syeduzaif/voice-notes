@@ -1,7 +1,6 @@
 # Voice Notes: decision log
 
-One entry per product decision, newest at the bottom. Format is in
-`.claude/agents/product-department.md`.
+One entry per product decision, newest at the bottom. Each entry: problem, options, decision, why, acceptance, risks.
 
 ## D-001: English first, Urdu experimental   (2026-12-04, decided)
 Problem:   The default small speech model mostly returned English for Urdu or

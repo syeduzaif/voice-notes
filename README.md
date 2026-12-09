@@ -13,6 +13,11 @@ only when you tap Download.
 Flutter, Riverpod, Drift (SQLite), whisper.cpp for speech, llama.cpp for
 summaries. Android first. English only: Urdu was removed from the language list.
 
+**Status:** Android, in closed testing on Google Play (version 0.2.1); not on the
+public store yet. iOS builds compile but have not been verified on a device.
+MIT licensed. Case study:
+[syeduzaif.github.io/work/voice-notes](https://syeduzaif.github.io/work/voice-notes/).
+
 <p>
 <img src="docs/design/actual/notes-populated-light.png" width="23%" alt="Notes list with search, a transcribing note and a failed one">
 <img src="docs/design/actual/note-full-light.png" width="23%" alt="A note with summary, tick-off tasks and recording">
@@ -51,6 +56,20 @@ data (see "Screenshots" below). They are not photos of a phone.
 - A fixed set of 14 synthetic notes with a scorer for summaries, tasks and word
   error rate (`docs/qa/accuracy.md`). It is a tool; no model result is in the
   repo yet.
+
+## Check the privacy claim yourself
+
+"Nothing leaves the device" is something you can verify in the code:
+
+- `test/privacy_test.dart` fails the build if any file other than
+  `model_downloader.dart` creates an HTTP client, or if a networking,
+  analytics, crash-reporting or link-opening package is added to `pubspec.yaml`.
+- The model downloader runs only after you tap Download, and checks the exact
+  file size before a model can be loaded.
+- Android auto backup is off, so the notes are not copied to a Google account.
+- The published policy is at
+  <https://syeduzaif.github.io/voice-notes/privacy/> (source:
+  `docs/privacy-policy.md`).
 
 ## Build and test
 
@@ -142,85 +161,27 @@ lib/
   (`allowBackup="false"` plus data-extraction rules), so notes are not copied to a
   Google account behind the user's back.
 
-## Measured results (from the spikes)
+## Measured results
 
-Device: motorola edge 2024, Android 14, arm64. These are early numbers: **debug
-build, one run each**, so treat them as rough.
+Measured on one phone (motorola edge 2024, Android 14), mostly on a debug build,
+one run each, so read them as indications and not benchmarks. Full tables and
+what is not measured yet are in [`docs/measurements.md`](docs/measurements.md).
 
-### Transcription (whisper.cpp)
-
-Every transcription is stored and shown on the Benchmarks screen as a
-real-time factor (RTF = engine time / audio time; below 1.0 is faster than real
-time). Download time is excluded.
-
-| Model | Language | Audio | Engine time | RTF | Output |
-|---|---|---|---|---|---|
-| tiny | English | 8.8 s | 2.2 s | 0.25 | 57 chars (accuracy not judged) |
-| tiny | Auto | 11.6 s | 4.3 s | 0.37 | 114 chars, mostly correct, all in Latin letters |
-| base | Urdu | 12.0 s | 13.4 s | 1.12 | 15 chars (unusable) |
-
-Mixed Urdu + English speech was used for the Auto and Urdu runs.
-
-- `tiny` + Auto passed the decision gate (RTF well below 0.7, mostly correct
-  text) and is the default. English is the supported language; other
-  languages and mixed speech are best effort and not a feature.
-- `base` + Urdu was slower than real time and produced almost no text. Two
-  variables changed at once, so the cause is not isolated.
-- Model sizes on disk: tiny 77,691,713 B, base 147,951,465 B. `small` (~470 MB)
-  not yet tested.
-- `whisper_ggml.transcribe()` does not download the model and swallows native
-  errors (returns null). That is why the app downloads explicitly.
-
-### Summarization (llama.cpp, Qwen2.5 Instruct 4-bit)
-
-Same device and a 235-character test transcript; debug build, one run per model.
-The transcript came from `tiny` and contained Whisper errors ("be next in a
-voice" for "send the invoice").
-
-| Model | File size | Load | Generate | Tasks | Quality on the test note |
-|---|---|---|---|---|---|
-| qwen2.5-0.5b | 469 MB | 2.0-2.5 s | 3.2-4.7 s | 6 | 3 correct, 1 loose guess, 2 junk ("Buy lunch plan", "Next week") |
-| qwen2.5-1.5b | 1.04 GB | 5.8 s | 9.2 s | 4 | 4 correct, matched the 4 things in the note; repaired "mind me" to "book dentist" |
-
-- The 0.5B model ignored a described `SUMMARY:`/`TASKS:` format (0 tasks). A
-  worked example fixed the format but leaked its content until it was replaced
-  with an unrelated one plus a use-only-what-was-said rule.
-- 1.5B is about 2x slower and 2.2x larger but far more faithful. It is the
-  default ("Better"); 0.5B is "Quick".
-
-### Size and speed of the release build
-
-- Release APK: 186 MB down to 65 MB (arm64 only, llama.cpp CPU runtime only).
-  On a release build the 1.5B summary took 10-11 s, the same as before the
-  change. A "compact" CPU profile would save about 10 MB more but doubled
-  generation time, so it is not used.
-
-### Backup
-
-- Export took 814 ms on the same phone (debug build).
-
-### Accuracy on the fixed test set
-
-Not run yet. Fill this table from `dart run tool/score_accuracy.dart` after a
-run on the phone (see `docs/qa/accuracy.md`); until then every cell stays
-"not measured".
-
-| Model | Fixtures | Transcript WER | Summary keywords | Task recall | Invented tasks | Tasks invented on no-task notes |
-|---|---|---|---|---|---|---|
-| Quick (0.5B) | 0 | not measured | not measured | not measured | not measured | not measured |
-| Better (1.5B) | 0 | not measured | not measured | not measured | not measured | not measured |
-
-### Not measured yet
-
-Release-build transcription timings, warm runs, `base` + Auto, `small` memory
-use, battery cost, and summary accuracy on a fixed test set. Nothing about
-accuracy should be read into the tables above beyond what they say.
+- **Speech:** Whisper `tiny` ran at a real-time factor of 0.25 to 0.37 (below 1.0
+  is faster than real time) and is the default.
+- **Summaries:** the 1.5B model took about 9 s and was far more faithful than
+  the 0.5B (3 to 5 s), which often broke the output format. 1.5B is "Better",
+  0.5B is "Quick".
+- **Size:** the release APK went from 186 MB to 65 MB (arm64 only, CPU runtime
+  only).
+- **Backup:** an encrypted export took 814 ms.
 
 ## Testing and CI
 
-As of the 0.2.0 build: **523 tests pass, 20 are skipped** (the screenshot
-harness, which only runs with `SCREENSHOTS=1`). These numbers will change; rerun
-`flutter test` for current ones.
+At the time of writing **534 tests pass and 21 are skipped** (the screenshot
+harness, which only runs with `SCREENSHOTS=1`, and tests that describe known
+bugs). Run
+`flutter test` for current numbers.
 
 - Unit tests for the repository rules, merge, crypto, summary parser, title and
   task rules, downloader (including cancel, wrong size, dropped connection,
@@ -242,8 +203,9 @@ harness, which only runs with `SCREENSHOTS=1`). These numbers will change; rerun
 Release builds are signed with an upload key when `android/key.properties`
 exists. That file and the keystore are git-ignored and are never in the repo or
 in CI. Without it (CI, a fresh clone) the release build falls back to the debug
-key so it still builds, but that APK is not a store build. Play App Signing and
-the store listing (`docs/store-listing.md`) are not set up yet.
+key so it still builds, but that APK is not a store build. The release steps are
+in `docs/release/RELEASING.md`; the store listing text is in
+`docs/store-listing.md`.
 
 ## Known limits
 
@@ -273,6 +235,7 @@ the store listing (`docs/store-listing.md`) are not set up yet.
 All documentation is indexed in `docs/README.md`.
 
 - Case study: `docs/case-study.md`
+- Measurements: `docs/measurements.md`
 - Product: `docs/product/` (vision, PRD, decision log)
 - Design: `docs/design/` (design system, screens, accessibility, mockups)
 - QA: `docs/qa/`

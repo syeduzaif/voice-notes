@@ -1,6 +1,6 @@
-// Feature 6 acceptance 6 and the charter's privacy line: no error path (or any
-// other code) opens a network client except the model downloader, and no
-// network, analytics or crash-reporting package is a dependency.
+// The project's privacy line: no error path (or any other code) opens a network
+// client except the model downloader, and no network, analytics or
+// crash-reporting package is a dependency.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
